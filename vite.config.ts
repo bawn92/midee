@@ -110,8 +110,16 @@ export default defineConfig({
         // first-paint latency is effectively the same as inlining,
         // with the bonus that the chunk stays cached across reloads
         // even when the app shell changes.
-        manualChunks(id) {
-          if (id.includes('node_modules/pixi.js')) return 'pixi'
+        //
+        // Vite's `__vitePreload` helper is pinned to its own chunk: left
+        // alone, rolldown hoists it into `pixi` (pixi has dynamic imports
+        // too), and every page that lazy-loads anything — including the
+        // pixi-free /music-box-city/ — would then download all of pixi.
+        codeSplitting: {
+          groups: [
+            { name: 'preload-helper', test: /vite\/preload-helper/, priority: 2 },
+            { name: 'pixi', test: /node_modules[\\/]pixi\.js/, priority: 1 },
+          ],
         },
       },
     },
