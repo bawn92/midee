@@ -27,6 +27,7 @@ const ptBR: Messages = {
   'home.metaLink.blog': 'Leia o blog',
   'home.metaLink.github': 'Código no GitHub',
   'home.metaLink.discord': 'Entre na comunidade do Discord',
+  'home.metaLink.musicBoxCity': 'Music Box City: uma cidade que toca seu MIDI',
   'home.metaLinks.aria': 'links do midee',
   'home.aria': 'início do midee',
 

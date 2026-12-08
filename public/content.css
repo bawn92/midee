@@ -62,7 +62,7 @@ a:hover { text-decoration: underline; }
   gap: 1.25rem;
   font-size: 0.95rem;
 }
-.page-nav a { color: var(--text-soft); }
+.page-nav a { color: var(--text-soft); white-space: nowrap; }
 .page-nav a:hover { color: var(--text); text-decoration: none; }
 
 .page-main {
@@ -307,4 +307,10 @@ a:hover { text-decoration: underline; }
   .page-main h1 { font-size: 1.85rem; }
   .page-header { padding: 1rem 1.25rem; }
   .page-nav { gap: 0.9rem; font-size: 0.9rem; }
+}
+
+/* GitHub is also linked from the footer; drop it before the nav can wrap. */
+@media (max-width: 420px) {
+  .page-header { gap: 1rem; }
+  .page-nav-secondary { display: none; }
 }

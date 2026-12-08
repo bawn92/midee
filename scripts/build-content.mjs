@@ -7,6 +7,7 @@ import { resolve, join, relative } from 'node:path'
 import { marked } from 'marked'
 import { renderFontTags } from './fonts-css.mjs'
 import { createPosthogAsset } from './posthog-snippet.mjs'
+import { APP_PAGES } from './app-pages.mjs'
 
 const posthogAsset = createPosthogAsset()
 const posthogSnippet = posthogAsset
@@ -247,7 +248,7 @@ function guidesFooter(currentPath) {
   const guides = allPages.filter((p) => p.type === 'page' && !p.path.startsWith('/vs/')).sort(byGuideOrder)
   const compare = allPages.filter((p) => p.type === 'page' && p.path.startsWith('/vs/')).sort(byGuideOrder)
   const posts = allPages.filter((p) => p.type === 'post').sort((a, b) => (b.date || '').localeCompare(a.date || ''))
-  return `<nav class="footer-guides" aria-label="More from midee">${group('Guides', guides)}${group('Comparisons', compare)}${group('Blog', posts)}</nav>`
+  return `<nav class="footer-guides" aria-label="More from midee">${group('Guides', guides)}${group('Comparisons', compare)}${group('Blog', posts)}${group('Experiments', APP_PAGES)}</nav>`
 }
 
 function render(mdPath) {
@@ -428,12 +429,21 @@ writeRssFeed(posts)
 writeFileSync(
   resolve(distDir, 'og-pages.json'),
   JSON.stringify(
-    results.map((p) => ({
-      slug: ogSlug(p.path),
-      label: p.type === 'post' ? 'Blog' : p.path.startsWith('/vs/') ? 'Comparison' : 'Guide',
-      title: p.ogTitle || shortTitle(p),
-      description: p.ogDescription || p.description,
-    })),
+    [
+      ...results.map((p) => ({
+        slug: ogSlug(p.path),
+        label: p.type === 'post' ? 'Blog' : p.path.startsWith('/vs/') ? 'Comparison' : 'Guide',
+        title: p.ogTitle || shortTitle(p),
+        description: p.ogDescription || p.description,
+      })),
+      ...APP_PAGES.map((p) => ({
+        slug: ogSlug(p.path),
+        label: p.label,
+        title: p.title,
+        description: p.description,
+        scene: p.scene,
+      })),
+    ],
     null,
     2,
   ),

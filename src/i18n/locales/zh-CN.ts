@@ -25,6 +25,7 @@ const zhCN: Messages = {
   'home.metaLink.blog': '阅读博客',
   'home.metaLink.github': 'GitHub 源码',
   'home.metaLink.discord': '加入 Discord 社区',
+  'home.metaLink.musicBoxCity': 'Music Box City — 演奏你的 MIDI 的城市',
   'home.metaLinks.aria': 'midee 链接',
   'home.aria': 'midee 首页',
 

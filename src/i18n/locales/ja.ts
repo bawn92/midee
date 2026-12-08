@@ -26,6 +26,7 @@ const ja: Messages = {
   'home.metaLink.blog': 'ブログを読む',
   'home.metaLink.github': 'GitHub でソースを見る',
   'home.metaLink.discord': 'Discord コミュニティに参加',
+  'home.metaLink.musicBoxCity': 'Music Box City — MIDI を奏でる街',
   'home.metaLinks.aria': 'midee のリンク',
   'home.aria': 'midee ホーム',
 

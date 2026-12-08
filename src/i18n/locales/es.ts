@@ -27,6 +27,7 @@ const es: Messages = {
   'home.metaLink.blog': 'Leer el blog',
   'home.metaLink.github': 'Código en GitHub',
   'home.metaLink.discord': 'Únete a la comunidad de Discord',
+  'home.metaLink.musicBoxCity': 'Music Box City: una ciudad que toca tu MIDI',
   'home.metaLinks.aria': 'enlaces de midee',
   'home.aria': 'inicio de midee',
 

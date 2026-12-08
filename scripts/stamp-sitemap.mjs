@@ -11,6 +11,7 @@
 
 import { writeFileSync, readdirSync, statSync, readFileSync } from 'node:fs'
 import { resolve, join } from 'node:path'
+import { APP_PAGES } from './app-pages.mjs'
 
 const root = process.cwd()
 const contentDir = resolve(root, 'content')
@@ -68,6 +69,15 @@ for (const file of contentFiles) {
     lastmod: isoDay(modified ?? date),
     changefreq: path.startsWith('/blog/') ? 'monthly' : 'weekly',
     priority: path.startsWith('/blog/') ? '0.7' : '0.8',
+  })
+}
+
+for (const page of APP_PAGES) {
+  urls.push({
+    loc: `https://midee.app${page.path}`,
+    lastmod: isoDay(page.modified),
+    changefreq: 'monthly',
+    priority: '0.6',
   })
 }
 

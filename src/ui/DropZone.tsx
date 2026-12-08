@@ -205,6 +205,13 @@ function DropZoneView(props: DropZoneProps) {
             innerHTML={icons.blog()}
           />
           <a
+            href="/music-box-city/"
+            class="home-meta-link"
+            aria-label={t('home.metaLink.musicBoxCity')}
+            data-tip={t('home.metaLink.musicBoxCity')}
+            innerHTML={icons.musicBox()}
+          />
+          <a
             href="https://github.com/aayushdutt/midee"
             class="home-meta-link"
             aria-label={t('home.metaLink.github')}

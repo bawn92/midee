@@ -44,6 +44,7 @@ export const en = {
   'home.metaLink.blog': 'Read the blog',
   'home.metaLink.github': 'Source on GitHub',
   'home.metaLink.discord': 'Join the Discord community',
+  'home.metaLink.musicBoxCity': 'Music Box City — a city that plays your MIDI',
   'home.metaLinks.aria': 'midee links',
   'home.aria': 'midee home',
 
