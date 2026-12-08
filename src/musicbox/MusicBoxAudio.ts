@@ -86,9 +86,12 @@ export class MusicBoxAudio {
    */
   scheduleNote(note: DrumNote, justPlayed = false): void {
     const armedAt = justPlayed ? getContext().currentTime + 0.3 : 0
-    const id = this.transport.schedule((time) => {
-      if (time >= armedAt) this.sound(note, time)
-    }, `${this.toTicks(note.time)}i`)
+    const id = this.transport.schedule(
+      (time) => {
+        if (time >= armedAt) this.sound(note, time)
+      },
+      `${this.toTicks(note.time)}i`,
+    )
     this.eventIds.push(id)
   }
 
