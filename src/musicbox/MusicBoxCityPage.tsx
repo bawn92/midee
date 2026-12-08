@@ -211,7 +211,11 @@ export function MusicBoxCityPage() {
       fileInput.click()
       return
     }
-    if (id === source() || loadingSong()) return
+    if (loadingSong()) return
+    if (id === source()) {
+      if (live()) void toggleLive()
+      return
+    }
     setLoadingSong(true)
     try {
       if (id === 'demo') {
@@ -441,14 +445,19 @@ export function MusicBoxCityPage() {
           class="mbc-select"
           aria-label="Song"
           aria-busy={loadingSong()}
-          value={source()}
+          value={live() ? 'live' : source()}
           onChange={(e) => {
             const id = e.currentTarget.value
             // Keep showing the current song until the new one has loaded.
-            e.currentTarget.value = source()
+            e.currentTarget.value = live() ? 'live' : source()
             void loadSource(id)
           }}
         >
+          <Show when={live()}>
+            <option value="live" disabled>
+              Your live city
+            </option>
+          </Show>
           <option value="demo">Music Box Waltz (demo)</option>
           <Show when={fileName()}>
             <option value="file">{fileName()}</option>

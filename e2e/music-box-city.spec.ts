@@ -67,6 +67,12 @@ test.describe('Music Box City', () => {
     for (const key of ['z', 'c', 'b']) await page.keyboard.press(key)
     await expect(root).toHaveAttribute('data-live-towers', '3')
     await expect.poll(() => number(root, 'data-plucks')).toBeGreaterThanOrEqual(3)
+    await expect(page.locator('#mbc-source')).toHaveValue('live')
+
+    // Picking the song again leaves live mode and puts it back on the drum.
+    await page.locator('#mbc-source').selectOption('demo')
+    await expect(root).toHaveAttribute('data-live', 'false')
+    await expect(page.locator('.mbc-now')).toHaveText(/waltz/i)
   })
 
   test('redirects the slashless path to the page', async ({ page }) => {
