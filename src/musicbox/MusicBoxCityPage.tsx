@@ -3,11 +3,23 @@ import { EmptyMidiError, parseMidiFile } from '../core/midi/parser'
 import type { MidiFile } from '../core/midi/types'
 import { listRecents, type RecentMidi, readRecentMidi, rememberRecent } from '../core/recentMidi'
 import { fetchSampleMidi, SAMPLES } from '../core/samples'
+import type { MidiDeviceStatus } from '../midi/MidiInputManager'
 import { icons } from '../ui/icons'
 import { createDemoWaltz } from './demoWaltz'
+import type { LiveInput } from './liveInput'
 import type { MusicBoxAudio, VoiceId } from './MusicBoxAudio'
+import { secondsPerRevolution } from './mapping'
 import type { CameraMode, MusicBoxSceneHandle } from './scene/MusicBoxScene'
-import { type DrumScore, scoreFromMidi } from './score'
+import {
+  addLiveNote,
+  createLiveScore,
+  type DrumScore,
+  hash01,
+  MAX_LIVE_NOTES,
+  rescaleLiveScore,
+  scoreFromMidi,
+  trimLiveScore,
+} from './score'
 
 const QUALITY: Record<string, number> = { low: 0, medium: 1, high: 2 }
 
@@ -28,6 +40,13 @@ export function MusicBoxCityPage() {
   const [recents, setRecents] = createSignal<RecentMidi[]>([])
   const [loadingSong, setLoadingSong] = createSignal(false)
   const [dragging, setDragging] = createSignal(false)
+  const [live, setLive] = createSignal(false)
+  const [liveBusy, setLiveBusy] = createSignal(false)
+  const [liveTowers, setLiveTowers] = createSignal(0)
+  const [device, setDevice] = createSignal<{ status: MidiDeviceStatus; name: string }>({
+    status: 'disconnected',
+    name: '',
+  })
   const [musicTime, setMusicTime] = createSignal(0)
   const [plucks, setPlucks] = createSignal(0)
   const [toast, setToast] = createSignal('')
@@ -36,6 +55,10 @@ export function MusicBoxCityPage() {
   let scene: MusicBoxSceneHandle | null = null
   let audio: MusicBoxAudio | null = null
   let audioPromise: Promise<MusicBoxAudio> | null = null
+  let liveInput: LiveInput | null = null
+  let liveScore: DrumScore | null = null
+  /** The song to return to when live mode ends. */
+  let songScore: DrumScore = score()
   let disposed = false
   let toastTimer = 0
 
@@ -101,8 +124,86 @@ export function MusicBoxCityPage() {
   function useMidi(midi: MidiFile, sourceId: string): void {
     const next = scoreFromMidi(midi)
     if (next.notes.length === 0) throw new EmptyMidiError()
+    if (live()) leaveLive()
+    songScore = next
     useScore(next)
     setSource(sourceId)
+  }
+
+  // ── Live mode ──────────────────────────────────────────
+
+  function liveLoopLength(): number {
+    return secondsPerRevolution(drumSpeed())
+  }
+
+  async function toggleLive(): Promise<void> {
+    if (live()) {
+      leaveLive()
+      useScore(songScore)
+      return
+    }
+    if (liveBusy()) return
+    setLiveBusy(true)
+    try {
+      const a = await ensureAudio()
+      if (!liveInput) {
+        const { LiveInput } = await import('./liveInput')
+        liveInput = new LiveInput({
+          onNote: playLiveNote,
+          onDevice: (status, name) => setDevice({ status, name }),
+        })
+      }
+      liveScore ??= createLiveScore(liveLoopLength())
+      rescaleLiveScore(liveScore, liveLoopLength())
+      setLive(true)
+      useScore(liveScore)
+      setLiveTowers(liveScore.notes.length)
+      a.play()
+      setPlaying(true)
+      await liveInput.enable()
+    } catch (err) {
+      console.error('Music Box City: live mode failed', err)
+      notify('Live mode could not start.')
+    } finally {
+      setLiveBusy(false)
+    }
+  }
+
+  function leaveLive(): void {
+    liveInput?.disable()
+    setLive(false)
+  }
+
+  /** A played note sounds now and raises a tower at the comb; it replays every revolution. */
+  function playLiveNote(pitch: number, velocity: number): void {
+    const a = audio
+    const s = liveScore
+    if (!a || !s || !live()) return
+    const at = a.playNow(pitch, velocity)
+    const time = ((at % s.loopLength) + s.loopLength) % s.loopLength
+    const note = {
+      time,
+      pitch,
+      velocity,
+      duration: 0.5,
+      seed: hash01(pitch, Math.round(time * 1000), s.notes.length),
+      bornAtMs: performance.now(),
+    }
+    addLiveNote(s, note)
+    if (s.notes.length > MAX_LIVE_NOTES) {
+      trimLiveScore(s)
+      a.setScore(s)
+    } else {
+      a.scheduleNote(note, true)
+    }
+    setLiveTowers(s.notes.length)
+  }
+
+  function clearCity(): void {
+    if (!liveScore) return
+    liveScore = createLiveScore(liveLoopLength())
+    useScore(liveScore)
+    setLiveTowers(0)
   }
 
   async function loadSource(id: string): Promise<void> {
@@ -200,8 +301,15 @@ export function MusicBoxCityPage() {
   }
 
   function onDrumSpeed(v: number): void {
+    const before = liveLoopLength()
     setDrumSpeed(v)
     scene?.setDrumSpeed(v)
+    // A live loop is exactly one revolution, so it stretches with the drum.
+    if (live() && liveScore) {
+      rescaleLiveScore(liveScore, liveLoopLength())
+      audio?.scalePosition(liveLoopLength() / before)
+      audio?.setScore(liveScore)
+    }
   }
 
   async function onVoice(next: VoiceId): Promise<void> {
@@ -232,8 +340,10 @@ export function MusicBoxCityPage() {
 
   const onKeyDown = (e: KeyboardEvent): void => {
     if (e.code !== 'Space' || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return
+    // Space is play/pause everywhere (buttons included, like a media player)
+    // except where it types or opens something.
     const el = e.target as HTMLElement | null
-    if (el?.closest('input, select, textarea, button, a, [contenteditable="true"]')) return
+    if (el?.closest('input:not([type="range"]), select, textarea, [contenteditable="true"]')) return
     e.preventDefault()
     void togglePlay()
   }
@@ -276,6 +386,8 @@ export function MusicBoxCityPage() {
     window.removeEventListener('dragleave', onDragLeave)
     window.removeEventListener('drop', onDrop)
     clearTimeout(toastTimer)
+    liveInput?.dispose()
+    liveInput = null
     scene?.dispose()
     scene = null
     audio?.dispose()
@@ -290,6 +402,8 @@ export function MusicBoxCityPage() {
       data-playing={playing() ? 'true' : 'false'}
       data-music-time={musicTime().toFixed(2)}
       data-plucks={plucks()}
+      data-live={live() ? 'true' : 'false'}
+      data-live-towers={liveTowers()}
     >
       <div class="mbc-stage" ref={stage} />
       <header class="mbc-header">
@@ -308,7 +422,7 @@ export function MusicBoxCityPage() {
       <div class="mbc-title">
         <h1>Music Box City</h1>
         <p>Every note is a pin, every pin a tower. Turn the drum and the city plays the comb.</p>
-        <div class="mbc-now">{score().name}</div>
+        <div class="mbc-now">{live() ? 'Live · your city' : score().name}</div>
       </div>
 
       <div class="mbc-dock" role="toolbar" aria-label="Music box controls">
@@ -398,6 +512,31 @@ export function MusicBoxCityPage() {
           <output>×{drumSpeed().toFixed(2)}</output>
         </label>
         <div class="mbc-divider" />
+        <button
+          id="mbc-live"
+          type="button"
+          class="mbc-btn"
+          aria-pressed={live()}
+          aria-busy={liveBusy()}
+          title="Play a MIDI keyboard (or your computer keyboard) to build the city"
+          onClick={() => void toggleLive()}
+        >
+          <span class="mbc-live-dot" aria-hidden="true" />
+          Live
+        </button>
+        <Show when={live()}>
+          <button
+            id="mbc-clear"
+            type="button"
+            class="mbc-btn mbc-btn--icon"
+            aria-label="Clear the city"
+            title="Clear the city"
+            disabled={liveTowers() === 0}
+            onClick={clearCity}
+            innerHTML={icons.trash(15)}
+          />
+        </Show>
+        <div class="mbc-divider" />
         <fieldset class="mbc-group" aria-label="Voice">
           <button
             type="button"
@@ -448,6 +587,24 @@ export function MusicBoxCityPage() {
           </button>
         </fieldset>
       </div>
+
+      <Show when={live()}>
+        <div class="mbc-hint" role="status">
+          <Show
+            when={device().status === 'connected'}
+            fallback={
+              <>
+                Play <kbd>Z</kbd>–<kbd>M</kbd> and <kbd>Q</kbd>–<kbd>U</kbd> to raise towers,{' '}
+                <kbd>↑</kbd>
+                <kbd>↓</kbd> for octaves, or plug in a MIDI keyboard
+              </>
+            }
+          >
+            Playing from {device().name || 'your MIDI keyboard'}: every note raises a tower
+          </Show>
+          {liveTowers() > 0 ? ` · ${liveTowers()} towers` : ''}
+        </div>
+      </Show>
 
       <Show when={dragging()}>
         <div class="mbc-drop">Drop a MIDI file to rebuild the city</div>

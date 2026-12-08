@@ -79,12 +79,16 @@ export class MusicBoxAudio {
     }
   }
 
-  /** Adds one pin to the running score; it sounds from the next lap onwards. */
-  scheduleNote(note: DrumNote): void {
-    const id = this.transport.schedule(
-      (time) => this.sound(note, time),
-      `${this.toTicks(note.time)}i`,
-    )
+  /**
+   * Adds one pin to the running score. A pin that was just played live
+   * (`justPlayed`) may sit on a tick the transport hasn't reached yet; it is
+   * held back until the next lap so it doesn't sound twice.
+   */
+  scheduleNote(note: DrumNote, justPlayed = false): void {
+    const armedAt = justPlayed ? getContext().currentTime + 0.3 : 0
+    const id = this.transport.schedule((time) => {
+      if (time >= armedAt) this.sound(note, time)
+    }, `${this.toTicks(note.time)}i`)
     this.eventIds.push(id)
   }
 
@@ -106,6 +110,11 @@ export class MusicBoxAudio {
     const note: DrumNote = { time: 0, pitch, velocity, duration: 0.6, seed: 0 }
     this.sound(note, at)
     return this.musicTime()
+  }
+
+  /** Scales the transport position, for when a live loop is stretched to a new drum speed. */
+  scalePosition(k: number): void {
+    this.transport.ticks = Math.round(this.transport.ticks * k)
   }
 
   play(): void {

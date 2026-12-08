@@ -418,7 +418,7 @@ export class City {
           const delta = note.time + span.shift - musicTime
           // The pin is the tower's trailing face: it clears the comb's hook
           // exactly at the note.
-          const beta = COMB_ANGLE - omega * delta + (c.d[i]! * 0.5) / R
+          const beta = COMB_ANGLE + omega * delta - (c.d[i]! * 0.5) / R
           // Fade in/out across the hidden seam rather than popping.
           const edge = Math.min(beta - seamLo, SEAM_ANGLE - beta)
           let f = Math.min(1, Math.max(0, edge / 0.4))

@@ -70,23 +70,23 @@ describe('time → drum angle', () => {
     expect(noteAngle(3.25, 3.25, omega, comb)).toBeCloseTo(comb, 12)
   })
 
-  it('keeps upcoming pins ahead of (in front of) the comb and played ones behind', () => {
-    expect(noteAngle(5, 3, omega, comb)).toBeLessThan(comb)
-    expect(noteAngle(1, 3, omega, comb)).toBeGreaterThan(comb)
+  it('brings upcoming pins up from behind the comb and rolls played ones towards the front', () => {
+    expect(noteAngle(5, 3, omega, comb)).toBeGreaterThan(comb)
+    expect(noteAngle(1, 3, omega, comb)).toBeLessThan(comb)
   })
 
   it('turns one full revolution per secondsPerRevolution of music', () => {
     const rev = secondsPerRevolution(1)
     const a0 = noteAngle(10, 0, omega, comb)
     const a1 = noteAngle(10, rev, omega, comb)
-    expect(a1 - a0).toBeCloseTo(TAU, 9)
+    expect(a0 - a1).toBeCloseTo(TAU, 9)
     expect(secondsPerRevolution(2)).toBeCloseTo(rev / 2, 12)
   })
 
   it('splits one revolution into a window ahead of and behind the comb', () => {
     const w = drumWindow(omega, comb, Math.PI * 0.8)
     expect(w.ahead + w.behind).toBeCloseTo(secondsPerRevolution(1), 9)
-    expect(w.behind * omega).toBeCloseTo(Math.PI * 0.8 - comb, 9)
+    expect(w.ahead * omega).toBeCloseTo(Math.PI * 0.8 - comb, 9)
   })
 })
 

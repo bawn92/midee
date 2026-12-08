@@ -454,7 +454,7 @@ export function createMusicBoxScene(opts: SceneOptions): MusicBoxSceneHandle {
       city.update(visibleSpans(score.times, t, win.ahead, win.behind, score.loopLength), t, now)
       comb.update(t)
     }
-    drum.rotor.rotation.x = -phi
+    drum.rotor.rotation.x = phi
     combLight.intensity = Math.min(5, comb.energy * 1.2)
     windowTime.value = now / 1000
     dust.update(now / 1000, pixelScale)

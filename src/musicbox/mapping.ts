@@ -6,8 +6,10 @@
 // Frame of reference (world units, the scene mirrors these):
 //   · The drum's axis is X. Low pitches sit at -X, high pitches at +X.
 //   · Angles are measured around the axis from the crown (top, +Y) towards the
-//     back (-Z). The drum's top surface travels front → back, so a pin's angle
-//     grows as music time advances.
+//     back (-Z). The comb sits just behind the crown and the drum's top surface
+//     travels back → front, so pins come up to the comb from behind and, once
+//     played, roll over the crown towards the viewer: a pin's angle shrinks as
+//     music time advances.
 //   · The comb's pluck point sits at `combAngle`. A note sounds at the instant
 //     its pin's angle equals `combAngle`.
 
@@ -121,7 +123,8 @@ export function angularVelocity(drumSpeed: number): number {
 /**
  * Time → angle. World angle of a pin whose note sounds at `noteTime`, when the
  * transport reads `musicTime`. Equals `combAngle` exactly at the pluck; pins
- * still to come sit at smaller angles (towards the front of the drum).
+ * still to come sit at larger angles (behind the comb), played ones at smaller
+ * angles (over the crown, towards the front).
  */
 export function noteAngle(
   noteTime: number,
@@ -129,7 +132,7 @@ export function noteAngle(
   omega: number,
   combAngle: number,
 ): number {
-  return combAngle - omega * (noteTime - musicTime)
+  return combAngle + omega * (noteTime - musicTime)
 }
 
 /**
@@ -142,8 +145,8 @@ export function drumWindow(
   combAngle: number,
   seamAngle: number,
 ): { ahead: number; behind: number } {
-  const behindAngle = (((seamAngle - combAngle) % TAU) + TAU) % TAU
-  return { ahead: (TAU - behindAngle) / omega, behind: behindAngle / omega }
+  const aheadAngle = (((seamAngle - combAngle) % TAU) + TAU) % TAU
+  return { ahead: aheadAngle / omega, behind: (TAU - aheadAngle) / omega }
 }
 
 export interface VisibleSpan {
