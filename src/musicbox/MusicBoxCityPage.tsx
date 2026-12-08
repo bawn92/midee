@@ -1,4 +1,8 @@
-import { createSignal, onCleanup, onMount, Show } from 'solid-js'
+import { createSignal, For, onCleanup, onMount, Show } from 'solid-js'
+import { EmptyMidiError, parseMidiFile } from '../core/midi/parser'
+import type { MidiFile } from '../core/midi/types'
+import { listRecents, type RecentMidi, readRecentMidi, rememberRecent } from '../core/recentMidi'
+import { fetchSampleMidi, SAMPLES } from '../core/samples'
 import { icons } from '../ui/icons'
 import { createDemoWaltz } from './demoWaltz'
 import type { MusicBoxAudio, VoiceId } from './MusicBoxAudio'
@@ -18,11 +22,17 @@ export function MusicBoxCityPage() {
   const [voiceBusy, setVoiceBusy] = createSignal(false)
   const [muted, setMuted] = createSignal(false)
   const [camera, setCamera] = createSignal<CameraMode>('orbit')
-  const [score] = createSignal<DrumScore>(scoreFromMidi(createDemoWaltz()))
+  const [score, setScoreSignal] = createSignal<DrumScore>(scoreFromMidi(createDemoWaltz()))
+  const [source, setSource] = createSignal('demo')
+  const [fileName, setFileName] = createSignal('')
+  const [recents, setRecents] = createSignal<RecentMidi[]>([])
+  const [loadingSong, setLoadingSong] = createSignal(false)
+  const [dragging, setDragging] = createSignal(false)
   const [musicTime, setMusicTime] = createSignal(0)
   const [plucks, setPlucks] = createSignal(0)
   const [toast, setToast] = createSignal('')
 
+  let fileInput!: HTMLInputElement
   let scene: MusicBoxSceneHandle | null = null
   let audio: MusicBoxAudio | null = null
   let audioPromise: Promise<MusicBoxAudio> | null = null
@@ -82,6 +92,108 @@ export function MusicBoxCityPage() {
     }
   }
 
+  function useScore(next: DrumScore): void {
+    setScoreSignal(next)
+    scene?.setScore(next)
+    audio?.setScore(next, { restart: true })
+  }
+
+  function useMidi(midi: MidiFile, sourceId: string): void {
+    const next = scoreFromMidi(midi)
+    if (next.notes.length === 0) throw new EmptyMidiError()
+    useScore(next)
+    setSource(sourceId)
+  }
+
+  async function loadSource(id: string): Promise<void> {
+    if (id === 'open') {
+      fileInput.click()
+      return
+    }
+    if (id === source() || loadingSong()) return
+    setLoadingSong(true)
+    try {
+      if (id === 'demo') {
+        useMidi(createDemoWaltz(), id)
+      } else if (id.startsWith('sample:')) {
+        const sample = SAMPLES.find((s) => `sample:${s.id}` === id)
+        if (sample) useMidi(await fetchSampleMidi(sample), id)
+      } else if (id.startsWith('recent:')) {
+        const midi = await readRecentMidi(id.slice('recent:'.length))
+        if (midi) useMidi(midi, id)
+        else notify('That file is no longer in your recents.')
+      }
+    } catch (err) {
+      console.error('Music Box City: could not load song', err)
+      notify('That song could not be loaded.')
+    } finally {
+      setLoadingSong(false)
+    }
+  }
+
+  async function loadFile(file: File): Promise<void> {
+    if (!/\.(mid|midi)$/i.test(file.name)) {
+      notify('Drop a .mid or .midi file to rebuild the city.')
+      return
+    }
+    setLoadingSong(true)
+    try {
+      const midi = await parseMidiFile(file)
+      const previous = fileName()
+      // The option must exist before the select is pointed at it.
+      setFileName(midi.name)
+      try {
+        useMidi(midi, 'file')
+      } catch (err) {
+        setFileName(previous)
+        throw err
+      }
+      void rememberRecent(file, midi).then(refreshRecents)
+    } catch (err) {
+      console.error('Music Box City: could not parse MIDI', err)
+      notify(
+        err instanceof EmptyMidiError
+          ? 'That MIDI has no notes a music box can play.'
+          : "That file doesn't look like a valid MIDI.",
+      )
+    } finally {
+      setLoadingSong(false)
+    }
+  }
+
+  async function refreshRecents(): Promise<void> {
+    setRecents(await listRecents())
+  }
+
+  // Drag-and-drop anywhere on the page. dragenter/leave fire per element,
+  // hence the depth counter.
+  let dragDepth = 0
+  const hasFiles = (e: DragEvent): boolean => !!e.dataTransfer?.types.includes('Files')
+  const onDragEnter = (e: DragEvent): void => {
+    if (!hasFiles(e)) return
+    e.preventDefault()
+    dragDepth++
+    setDragging(true)
+  }
+  const onDragOver = (e: DragEvent): void => {
+    if (!hasFiles(e)) return
+    e.preventDefault()
+    if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy'
+  }
+  const onDragLeave = (e: DragEvent): void => {
+    if (!hasFiles(e)) return
+    dragDepth = Math.max(0, dragDepth - 1)
+    if (dragDepth === 0) setDragging(false)
+  }
+  const onDrop = (e: DragEvent): void => {
+    if (!hasFiles(e)) return
+    e.preventDefault()
+    dragDepth = 0
+    setDragging(false)
+    const file = e.dataTransfer?.files[0]
+    if (file) void loadFile(file)
+  }
+
   function onTempo(v: number): void {
     setTempo(v)
     audio?.setTempo(v)
@@ -128,6 +240,11 @@ export function MusicBoxCityPage() {
 
   onMount(async () => {
     window.addEventListener('keydown', onKeyDown)
+    window.addEventListener('dragenter', onDragEnter)
+    window.addEventListener('dragover', onDragOver)
+    window.addEventListener('dragleave', onDragLeave)
+    window.addEventListener('drop', onDrop)
+    void refreshRecents()
     const readout = window.setInterval(() => {
       if (!audio) return
       setMusicTime(audio.musicTime())
@@ -154,6 +271,10 @@ export function MusicBoxCityPage() {
   onCleanup(() => {
     disposed = true
     window.removeEventListener('keydown', onKeyDown)
+    window.removeEventListener('dragenter', onDragEnter)
+    window.removeEventListener('dragover', onDragOver)
+    window.removeEventListener('dragleave', onDragLeave)
+    window.removeEventListener('drop', onDrop)
     clearTimeout(toastTimer)
     scene?.dispose()
     scene = null
@@ -200,6 +321,49 @@ export function MusicBoxCityPage() {
           disabled={status() !== 'ready'}
           onClick={() => void togglePlay()}
           innerHTML={playing() ? icons.pause(16) : icons.play(16)}
+        />
+        <select
+          id="mbc-source"
+          class="mbc-select"
+          aria-label="Song"
+          aria-busy={loadingSong()}
+          value={source()}
+          onChange={(e) => {
+            const id = e.currentTarget.value
+            // Keep showing the current song until the new one has loaded.
+            e.currentTarget.value = source()
+            void loadSource(id)
+          }}
+        >
+          <option value="demo">Music Box Waltz (demo)</option>
+          <Show when={fileName()}>
+            <option value="file">{fileName()}</option>
+          </Show>
+          <optgroup label="Samples">
+            <For each={SAMPLES}>
+              {(sample) => <option value={`sample:${sample.id}`}>{sample.displayName}</option>}
+            </For>
+          </optgroup>
+          <Show when={recents().length > 0}>
+            <optgroup label="Recent files">
+              <For each={recents()}>
+                {(r) => <option value={`recent:${r.id}`}>{r.displayName}</option>}
+              </For>
+            </optgroup>
+          </Show>
+          <option value="open">Open a .mid file…</option>
+        </select>
+        <input
+          ref={fileInput}
+          id="mbc-file"
+          type="file"
+          accept=".mid,.midi,audio/midi,audio/x-midi"
+          hidden
+          onChange={(e) => {
+            const file = e.currentTarget.files?.[0]
+            e.currentTarget.value = ''
+            if (file) void loadFile(file)
+          }}
         />
         <div class="mbc-divider" />
         <label class="mbc-slider" title="Tempo">
@@ -284,6 +448,10 @@ export function MusicBoxCityPage() {
           </button>
         </fieldset>
       </div>
+
+      <Show when={dragging()}>
+        <div class="mbc-drop">Drop a MIDI file to rebuild the city</div>
+      </Show>
 
       <Show when={toast()}>
         <div class="mbc-toast" role="status">

@@ -544,13 +544,13 @@ body {
 
 /* ── Small screens ──────────────────────────────────── */
 
-@media (max-width: 860px) {
+@media (max-width: 1120px) {
   .mbc-dock {
     border-radius: 20px;
     flex-wrap: wrap;
     justify-content: center;
     row-gap: 6px;
-    width: calc(100vw - 20px);
+    width: min(760px, calc(100vw - 20px));
   }
   .mbc-divider {
     display: none;
