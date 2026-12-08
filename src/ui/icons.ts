@@ -182,6 +182,14 @@ export const icons = {
       'aria-hidden="true"',
     ),
 
+  musicBox: (size: Size = 16): string =>
+    svgStroke(
+      size,
+      `<path d="M4 12h14a2.5 4 0 0 1 0 8H4a2.5 4 0 0 1 0-8z"/><ellipse cx="18" cy="16" rx="2.5" ry="4"/><path d="M6.5 12V7.5h2V12M10.5 12V4h2.5v8M15 12V8.5"/><path d="M8 16.5h.01M12 15.5h.01"/>`,
+      1.7,
+      'aria-hidden="true"',
+    ),
+
   github: (size: Size = 16): string =>
     svgFilled(
       size,

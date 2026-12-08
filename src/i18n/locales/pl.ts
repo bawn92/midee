@@ -34,6 +34,7 @@ const pl: Messages & Record<PolishPluralKey, string> = {
   'home.metaLink.blog': 'Przeczytaj bloga',
   'home.metaLink.github': 'Kod na GitHubie',
   'home.metaLink.discord': 'Dołącz do społeczności na Discordzie',
+  'home.metaLink.musicBoxCity': 'Music Box City — miasto, które gra Twój MIDI',
   'home.metaLinks.aria': 'Linki midee',
   'home.aria': 'Strona główna midee',
 
