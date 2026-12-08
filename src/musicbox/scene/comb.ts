@@ -72,7 +72,7 @@ function flashingSteel(): MeshStandardMaterial {
   const m = new MeshStandardMaterial({
     color: new Color('#c3c8cf'),
     metalness: 1,
-    roughness: 0.34,
+    roughness: 0.46,
     envMapIntensity: 0.6,
   })
   m.onBeforeCompile = (shader) => {

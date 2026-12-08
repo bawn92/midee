@@ -191,7 +191,7 @@ export function createMusicBoxScene(opts: SceneOptions): MusicBoxSceneHandle {
   const composer = new EffectComposer(renderer, target)
   composer.setPixelRatio(dpr())
   composer.addPass(new RenderPass(scene, camera))
-  const bloom = new UnrealBloomPass(new Vector2(1, 1), 0.62, 0.6, 0.86)
+  const bloom = new UnrealBloomPass(new Vector2(1, 1), 0.62, 0.6, 0.9)
   composer.addPass(bloom)
   const bokeh = new BokehPass(scene, camera, { focus: 7, aperture: 0.0014, maxblur: 0.006 })
   // The depth pre-pass would stamp additive sprites into the depth buffer as
@@ -246,16 +246,19 @@ export function createMusicBoxScene(opts: SceneOptions): MusicBoxSceneHandle {
 
   function streetPose(): Pose {
     const xs = avenueCentres(layout)
-    const ax = xs.length ? xs.reduce((best, x) => (Math.abs(x) < Math.abs(best) ? x : best)) : 0
-    const bCam = -0.3
-    const rCam = DRUM_RADIUS + 0.045
-    const bT = COMB_ANGLE + 0.12
-    const rT = DRUM_RADIUS + 0.4
+    const centre = xs.length ? xs.reduce((best, x) => (Math.abs(x) < Math.abs(best) ? x : best)) : 0
+    // Off the lamp line, so the lamps file past to one side.
+    const ax = centre + layout.avenueWidth * 0.3
+    // Just above the lamp heads, so posts rotating past never cross the lens.
+    const bCam = -0.36
+    const rCam = DRUM_RADIUS + 0.125
+    const bT = COMB_ANGLE + 0.1
+    const rT = DRUM_RADIUS + 0.42
     return {
       pos: new Vector3(ax, rCam * Math.cos(bCam), -rCam * Math.sin(bCam)),
       target: new Vector3(ax, rT * Math.cos(bT), -rT * Math.sin(bT)),
       up: new Vector3(0, Math.cos(bCam), -Math.sin(bCam)),
-      fov: 58,
+      fov: 54,
     }
   }
 
