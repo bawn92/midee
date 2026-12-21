@@ -1,0 +1,87 @@
+#finger-guide {
+  position: fixed;
+  left: 0;
+  right: 0;
+  z-index: 24;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  height: 92px;
+  padding: 0 8%;
+  pointer-events: none;
+}
+
+#finger-guide[hidden] {
+  display: none;
+}
+
+.finger-guide-hand {
+  width: min(220px, 38vw);
+  height: 88px;
+  overflow: visible;
+}
+
+.finger-guide-palm,
+.finger-guide-digit rect {
+  fill: transparent;
+  stroke: color-mix(in srgb, var(--text-1) 78%, transparent);
+  stroke-width: 2.2;
+}
+
+.finger-guide-digit text {
+  fill: var(--text-2);
+  font:
+    700 11px / 1 Figtree,
+    system-ui,
+    sans-serif;
+}
+
+.finger-guide-digit.is-active rect {
+  fill: var(--finger-color);
+  stroke: var(--finger-color);
+}
+
+.finger-guide-digit.is-active text {
+  fill: #1a1430;
+}
+
+:root[data-scene='highway'] .finger-guide-palm,
+:root[data-scene='highway'] .finger-guide-digit rect {
+  stroke: rgba(232, 228, 255, 0.88);
+}
+
+:root[data-scene='golden-hour'] .finger-guide-palm,
+:root[data-scene='golden-hour'] .finger-guide-digit rect,
+:root[data-scene='rainy-study'] .finger-guide-palm,
+:root[data-scene='rainy-study'] .finger-guide-digit rect,
+:root[data-scene='night'] .finger-guide-palm,
+:root[data-scene='night'] .finger-guide-digit rect {
+  stroke: color-mix(in srgb, var(--text-1) 70%, transparent);
+}
+
+#ts-fingers {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+@media (max-width: 720px) {
+  #ts-fingers {
+    position: fixed;
+    top: calc(8px + env(safe-area-inset-top));
+    right: 44px;
+    z-index: 48;
+    height: 32px;
+    padding: 0 8px;
+  }
+
+  #finger-guide {
+    height: 68px;
+    padding: 0 3%;
+  }
+
+  .finger-guide-hand {
+    width: min(150px, 44vw);
+    height: 64px;
+  }
+}

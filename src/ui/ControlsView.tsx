@@ -9,6 +9,7 @@ import { FloatingHud } from './FloatingHud'
 import { HandPracticeButtons } from './HandPracticeControl'
 import { icons } from './icons'
 import { overlayRoot } from './overlayRoot'
+import { paintPrefs, setPaintPrefs } from './paint'
 import { placeLayer } from './placeFloating'
 import { prefersReducedMotion } from './viewTransition'
 
@@ -365,6 +366,24 @@ export function TopStripView(props: TopStripProps) {
           onClick={() => setMoreOpen((open) => !open)}
           innerHTML={icons.more()}
         />
+        <button
+          class="ts-pill"
+          id="ts-fingers"
+          type="button"
+          data-highway="fingers"
+          data-highway-label="Fingers"
+          aria-pressed={paintPrefs().fingerGuide ? 'true' : 'false'}
+          aria-label="Fingers"
+          data-tip="Show which finger plays each note"
+          onClick={(event) => {
+            const next = !paintPrefs().fingerGuide
+            setPaintPrefs({ fingerGuide: next })
+            event.currentTarget.setAttribute('aria-pressed', next ? 'true' : 'false')
+            event.currentTarget.dataset.highwayLabel = next ? 'Fingers' : 'OFF'
+          }}
+        >
+          <span>Fingers</span>
+        </button>
         <div class="ts-end" id="ts-end" classList={{ 'is-open': moreOpen() }}>
           <button
             class="ts-pill"

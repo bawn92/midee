@@ -128,6 +128,7 @@ export interface HighwayNote {
   keyX: number
   keyW: number
   alpha: number
+  finger?: number | undefined
 }
 
 function mix(color: number, toward: number, t: number): number {
@@ -254,15 +255,11 @@ export function paintHighwayNotes(
     const note = notes[i]!
     const sustaining = note.timeDelta <= 0 && note.timeDelta + note.duration > 0
     if (!sustaining && note.timeDelta < 0) continue
-    const depth = sustaining ? 0 : highwayDepth(note.timeDelta, lookahead)
-    const scale = highwayScale(depth)
-    const black = isBlackKey(note.pitch)
-    const unit = Math.max(16, note.keyW * (black ? 0.92 : 0.78))
-    const w = unit * scale
-    const h = unit * 0.78 * scale
-    const at = highwayPoint(note.keyX + note.keyW / 2, depth, rollHeight, vanishX, topInset)
-    const x = at.x - w / 2
-    const y = at.y - h * 0.82
+    const box = highwayNoteBox(note, rollHeight, lookahead, frame)
+    const x = box.x
+    const y = box.y
+    const w = box.w
+    const h = box.h
     const color = highwayLaneColor(note.pitch)
     const radius = Math.min(w, h) * 0.32
     const alpha = note.alpha
@@ -274,6 +271,29 @@ export function paintHighwayNotes(
     g.roundRect(x + 1, y + 1, Math.max(1, w - 2), glossH, Math.max(1, radius * 0.6))
     g.fill({ color: mix(color, 0xffffff, 0.28), alpha: 0.4 * alpha })
   }
+}
+
+export function highwayNoteBox(
+  note: HighwayNote,
+  rollHeight: number,
+  lookahead: number,
+  frame: HighwayFrame,
+): { x: number; y: number; w: number; h: number } {
+  const sustaining = note.timeDelta <= 0 && note.timeDelta + note.duration > 0
+  const depth = sustaining ? 0 : highwayDepth(note.timeDelta, lookahead)
+  const scale = highwayScale(depth)
+  const black = isBlackKey(note.pitch)
+  const unit = Math.max(16, note.keyW * (black ? 0.92 : 0.78))
+  const w = unit * scale
+  const h = unit * 0.78 * scale
+  const at = highwayPoint(
+    note.keyX + note.keyW / 2,
+    depth,
+    rollHeight,
+    frame.vanishX,
+    frame.topInset,
+  )
+  return { x: at.x - w / 2, y: at.y - h * 0.82, w, h }
 }
 
 // Floor grid, painted once per resize. Rows stay nearly parallel because

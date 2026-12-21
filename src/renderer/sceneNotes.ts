@@ -330,7 +330,7 @@ export function paintSceneNotes(args: PaintArgs): void {
       shifted: body.shifted,
       octaves: body.octaves,
     })
-    if (prefs.noteFingerNumbers && alpha >= 0.2) {
+    if (prefs.noteFingerNumbers && prefs.fingerGuide && alpha >= 0.2) {
       args.onFinger({
         drawPitch: body.drawPitch,
         note: fingerNote(body.notes, currentTime),
@@ -343,19 +343,20 @@ export function paintSceneNotes(args: PaintArgs): void {
         edge: ink.edge,
       })
     }
-    if (!crowded) paintLanding(args, {
-      x,
-      w,
-      bottom,
-      color: fill,
-      alpha,
-      active,
-      end: body.end,
-      hand: ink.hand,
-      shape,
-      glowScale,
-      dimmed: body.dimmed,
-    })
+    if (!crowded)
+      paintLanding(args, {
+        x,
+        w,
+        bottom,
+        color: fill,
+        alpha,
+        active,
+        end: body.end,
+        hand: ink.hand,
+        shape,
+        glowScale,
+        dimmed: body.dimmed,
+      })
   }
 
   if (bracket.length >= 2) {
@@ -441,7 +442,8 @@ function paintGlass(g: Graphics, o: Parameters<typeof paintBody>[1]): void {
     g.roundRect(o.x + 1.5, o.y + 1.5, Math.max(1, o.w - 3), cap, Math.max(1, radius - 2))
     g.fill({ color: 0xfff8ee, alpha: 0.2 * o.alpha })
   }
-  if ((o.next || o.shifted) && !o.crowded) paintDashed(g, o.x, o.y, o.w, o.h, radius, o.edge, 0.85 * o.alpha)
+  if ((o.next || o.shifted) && !o.crowded)
+    paintDashed(g, o.x, o.y, o.w, o.h, radius, o.edge, 0.85 * o.alpha)
   else {
     g.roundRect(o.x + 0.5, o.y + 0.5, Math.max(1, o.w - 1), Math.max(1, o.h - 1), radius)
     g.stroke({ color: o.edge, width: 1, alpha: 0.9 * o.alpha })
@@ -507,7 +509,8 @@ function paintBeam(g: Graphics, o: Parameters<typeof paintBody>[1]): void {
     g.circle(cx, hy, head * 0.72)
   }
   g.fill({ color: o.fill, alpha })
-  if ((o.next || o.shifted) && !o.crowded) paintDashed(g, o.x, o.y, o.w, o.h, o.radius, o.edge, 0.7 * o.alpha)
+  if ((o.next || o.shifted) && !o.crowded)
+    paintDashed(g, o.x, o.y, o.w, o.h, o.radius, o.edge, 0.7 * o.alpha)
 }
 
 function paintOutline(g: Graphics, o: Parameters<typeof paintBody>[1]): void {
@@ -522,7 +525,8 @@ function paintOutline(g: Graphics, o: Parameters<typeof paintBody>[1]): void {
   }
   g.roundRect(o.x + 0.5, o.y + 0.5, Math.max(1, o.w - 1), Math.max(1, o.h - 1), o.radius)
   g.stroke({ color: o.next ? o.edge : o.fill, width: 1.5, alpha: o.alpha })
-  if ((o.next || o.shifted) && !o.crowded) paintDashed(g, o.x, o.y, o.w, o.h, o.radius, o.edge, 0.8 * o.alpha)
+  if ((o.next || o.shifted) && !o.crowded)
+    paintDashed(g, o.x, o.y, o.w, o.h, o.radius, o.edge, 0.8 * o.alpha)
   if (o.hands && o.h > 14) {
     const tx = o.hand === 'rh' ? o.x + o.w - 3.5 : o.x + 1.5
     g.rect(tx, o.y + 3, 2, Math.max(1, o.h - 6))
@@ -552,7 +556,8 @@ function paintPetal(g: Graphics, o: Parameters<typeof paintBody>[1]): void {
     g.ellipse(cx, o.y + o.h * 0.28, o.w * 0.16, Math.min(6, o.h * 0.12))
     g.fill({ color: 0xfff8ee, alpha: 0.28 * o.alpha })
   }
-  if ((o.next || o.shifted) && !o.crowded) paintDashed(g, o.x, o.y, o.w, o.h, o.radius, o.edge, 0.75 * o.alpha)
+  if ((o.next || o.shifted) && !o.crowded)
+    paintDashed(g, o.x, o.y, o.w, o.h, o.radius, o.edge, 0.75 * o.alpha)
 }
 
 function paintLanding(

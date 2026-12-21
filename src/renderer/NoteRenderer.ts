@@ -1,10 +1,11 @@
 import { Container, Graphics, type Renderer, Text } from 'pixi.js'
 import { GlowFilter } from 'pixi-filters'
-import { fingerKey, planFingering } from '../core/fingering'
+import { fingerKey } from '../core/fingering'
 import { getHandPractice } from '../core/handPractice'
 import { getKeyboardRange, type KeyboardRangePrefs, placedPitch } from '../core/keyboardRange'
 import { noteHandOf, noteMatchesHandOf } from '../core/midi/hands'
 import { isBlackKey, MIDI_MAX, MIDI_MIN, type MidiNote, type MidiTrack } from '../core/midi/types'
+import { guideForMidi } from '../songGuide'
 import { paintPrefs } from '../ui/paint'
 import {
   ACTIVE_NOTE_ALPHA,
@@ -14,10 +15,12 @@ import {
   glowSettings,
 } from './bakedGlow'
 import { createNoteMaterial } from './createNoteMaterial'
+import { fingeringPlan } from './fingerGuide'
 import {
   type HighwayNote,
   highwayChromeInset,
   highwayFrame,
+  highwayNoteBox,
   paintHighwayNotes,
 } from './highwayNotes'
 import { KBD } from './keyboardMetrics'
@@ -179,6 +182,7 @@ export class NoteRenderer {
     this.badgeGraphics.clear()
     if (this.theme.id === 'highway') {
       baked?.end(null)
+      this.ensureFingers(tracks, getKeyboardRange())
       this.paintHighway(tracks, currentTime, viewport, visibleTrackIds, practiceFocusTrackIds)
       return
     }
@@ -429,6 +433,10 @@ export class NoteRenderer {
         slot.keyX = viewport.pitchToX(drawPitch)
         slot.keyW = Math.max(viewport.pitchWidth(drawPitch), 2)
         slot.alpha = dimmed ? 0.35 : 1
+        const hand = noteHandOf(track, note.pitch)
+        slot.finger = paintPrefs().fingerGuide
+          ? this.fingerPlan.get(fingerKey(hand, note))
+          : undefined
         this.highwayUsed++
       }
     }
@@ -456,6 +464,43 @@ export class NoteRenderer {
       ),
       this.highwayUsed,
     )
+    if (paintPrefs().fingerGuide) {
+      const frame = highwayFrame(
+        viewport.config.canvasWidth,
+        nearLeft,
+        nearRight,
+        highwayChromeInset(),
+        viewport.rollHeight,
+      )
+      for (let i = 0; i < this.highwayUsed; i++) {
+        const slot = this.highwayPool[i]!
+        if (!slot.finger || slot.alpha < 0.2) continue
+        const box = highwayNoteBox(slot, viewport.rollHeight, lookahead, frame)
+        if (box.h < 10) continue
+        let label = this.fingerLabels[this.fingerUsed]
+        if (!label) {
+          label = new Text({
+            text: '',
+            style: {
+              fontFamily: 'Figtree, system-ui, sans-serif',
+              fontWeight: '800',
+              fill: 0x1a1430,
+            },
+          })
+          label.anchor.set(0.5, 0.5)
+          this.container.addChild(label)
+          this.fingerLabels.push(label)
+        }
+        label.visible = true
+        label.text = String(slot.finger)
+        label.style.fontSize = Math.max(10, Math.min(14, box.h * 0.55))
+        label.style.fill = 0x1a1430
+        label.alpha = slot.alpha
+        label.x = box.x + box.w / 2
+        label.y = box.y + box.h / 2
+        this.fingerUsed++
+      }
+    }
   }
 
   private claimSceneInput(
@@ -579,7 +624,11 @@ export class NoteRenderer {
     const stamp = `${range.start}:${range.size}:${range.fitToRange}:${tracks.map((track) => `${track.id}:${track.notes.length}`).join(',')}`
     if (stamp === this.fingerStamp) return
     this.fingerStamp = stamp
-    this.fingerPlan = planFingering(tracks, range)
+    const duration = Math.max(
+      0,
+      ...tracks.flatMap((track) => track.notes.map((note) => note.time + note.duration)),
+    )
+    this.fingerPlan = fingeringPlan(tracks, range, guideForMidi({ duration, tracks: [...tracks] }))
   }
 
   // Finger numbers sit inside the note, pinned to its lower edge, at least 12px.
@@ -597,7 +646,7 @@ export class NoteRenderer {
     if (h < 8 || alpha < 0.2) return
     const which = hand === 'lh' ? 'left' : 'right'
     const finger = this.fingerPlan.get(fingerKey(which, note))
-    if (!finger) return
+    if (!finger || !paintPrefs().fingerGuide) return
     const size = Math.max(14, badgeDiameter(w))
     const cx = x + w / 2
     // Pinned to the bottom edge. A short note lets the badge rise rather than

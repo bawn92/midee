@@ -299,6 +299,14 @@ html[data-scene="highway"] [data-highway="effect"] {
   left: calc(50% + 170px);
 }
 
+html[data-scene="highway"] [data-highway="fingers"] {
+  left: calc(50% + 238px);
+}
+
+html[data-scene="highway"] [data-highway="fingers"] > span {
+  display: none;
+}
+
 html[data-scene="highway"]:has(#top-strip[data-mode="learn"]) [data-highway="loop"] {
   left: calc(50% - 238px);
 }
@@ -329,6 +337,10 @@ html[data-scene="highway"]:has(#top-strip[data-mode="learn"]) [data-highway="ins
 
 html[data-scene="highway"]:has(#top-strip[data-mode="learn"]) [data-highway="effect"] {
   left: calc(50% + 238px);
+}
+
+html[data-scene="highway"]:has(#top-strip[data-mode="learn"]) [data-highway="fingers"] {
+  left: calc(50% + 306px);
 }
 
 html[data-scene="highway"] [data-highway]::after,
@@ -698,6 +710,35 @@ html[data-scene="highway"] #kbd-range-band .kbd-range-band-tip {
     left: calc((100% - 336px) / 2 + 288px);
   }
 
+  html[data-scene="highway"]:not(:has(#top-strip[data-mode="learn"])) [data-highway] {
+    width: 42px;
+  }
+
+  html[data-scene="highway"]:not(:has(#top-strip[data-mode="learn"])) [data-highway="loop"] {
+    left: calc((100% - 352px) / 2);
+  }
+  html[data-scene="highway"]:not(:has(#top-strip[data-mode="learn"])) [data-highway="notes"] {
+    left: calc((100% - 352px) / 2 + 44px);
+  }
+  html[data-scene="highway"]:not(:has(#top-strip[data-mode="learn"])) [data-highway="metro"] {
+    left: calc((100% - 352px) / 2 + 88px);
+  }
+  html[data-scene="highway"]:not(:has(#top-strip[data-mode="learn"])) [data-highway="sound"] {
+    left: calc((100% - 352px) / 2 + 132px);
+  }
+  html[data-scene="highway"]:not(:has(#top-strip[data-mode="learn"])) [data-highway="cascade"] {
+    left: calc((100% - 352px) / 2 + 176px);
+  }
+  html[data-scene="highway"]:not(:has(#top-strip[data-mode="learn"])) [data-highway="instrument"] {
+    left: calc((100% - 352px) / 2 + 220px);
+  }
+  html[data-scene="highway"]:not(:has(#top-strip[data-mode="learn"])) [data-highway="effect"] {
+    left: calc((100% - 352px) / 2 + 264px);
+  }
+  html[data-scene="highway"] [data-highway="fingers"] {
+    left: calc((100% - 352px) / 2 + 308px);
+  }
+
   html[data-scene="highway"]:has(#top-strip[data-mode="learn"]) [data-highway],
   html[data-scene="highway"]:has(#top-strip[data-mode="learn"]) #hud #hud-loop,
   html[data-scene="highway"]:has(#top-strip[data-mode="learn"]) #hud #hud-metro,
@@ -728,6 +769,11 @@ html[data-scene="highway"] #kbd-range-band .kbd-range-band-tip {
   }
   html[data-scene="highway"]:has(#top-strip[data-mode="learn"]) [data-highway="effect"] {
     left: calc((100% - 368px) / 2 + 322px);
+  }
+
+  html[data-scene="highway"]:has(#top-strip[data-mode="learn"]) [data-highway="fingers"] {
+    left: calc((100% - 368px) / 2 + 352px);
+    width: 36px !important;
   }
 
   /* The icon buttons live in .ts-end. Keeping that node displayed lets the
