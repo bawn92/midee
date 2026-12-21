@@ -125,6 +125,8 @@ vi.mock('./masterBus', () => ({
 const instrumentTriggers = vi.hoisted(
   () => [] as Array<{ note: string; duration: number; time: number; velocity: number }>,
 )
+const instrumentReleases = vi.hoisted(() => [] as Array<{ note: string; time: number }>)
+const instrumentReleaseAll = vi.hoisted(() => vi.fn())
 
 vi.mock('./instruments', async () => {
   // Pull in the real (tone-free) note-name table so slicing assertions read
@@ -134,14 +136,18 @@ vi.mock('./instruments', async () => {
     INSTRUMENTS: [],
     midiToNoteName,
     createInstrument: vi.fn(async () => ({
-      triggerAttack: vi.fn(),
-      triggerRelease: vi.fn(),
+      triggerAttack: vi.fn((note: string, time: number, velocity: number) => {
+        instrumentTriggers.push({ note, duration: 0, time, velocity })
+      }),
+      triggerRelease: vi.fn((note: string, time: number) => {
+        instrumentReleases.push({ note, time })
+      }),
       triggerAttackRelease: vi.fn(
         (note: string, duration: number, time: number, velocity: number) => {
           instrumentTriggers.push({ note, duration, time, velocity })
         },
       ),
-      releaseAll: vi.fn(),
+      releaseAll: instrumentReleaseAll,
       dispose: vi.fn(),
     })),
   }
@@ -212,9 +218,12 @@ beforeEach(() => {
   holder.destinationVolume.value = 0
   holder.immediateTime = 0
   instrumentTriggers.length = 0
+  instrumentReleases.length = 0
+  instrumentReleaseAll.mockClear()
 })
 
 afterEach(() => {
+  vi.useRealTimers()
   vi.clearAllMocks()
 })
 
@@ -448,9 +457,15 @@ describe('SynthEngine.play — binary-search slicing at fromTime', () => {
 
     await engine.play(0)
     const part = holder.parts[0]!
+    vi.useFakeTimers()
     for (const [, ev] of part.events) part.callback(0, ev)
 
-    expect(instrumentTriggers[0]?.duration).toBe(3)
+    expect(instrumentTriggers[0]?.note).toBe('C4')
+    vi.advanceTimersByTime(2999)
+    expect(instrumentReleases).toEqual([])
+    vi.advanceTimersByTime(1)
+    expect(instrumentReleases.map((release) => release.note)).toEqual(['C4'])
+    vi.useRealTimers()
   })
 
   it('divides the trigger duration by the CURRENT speed, read at trigger time', async () => {
@@ -461,12 +476,22 @@ describe('SynthEngine.play — binary-search slicing at fromTime', () => {
     await engine.play(0)
     const part = holder.parts[0]!
     const [, ev] = part.events[0]!
+    vi.useFakeTimers()
     part.callback(0, ev)
-    expect(instrumentTriggers[0]?.duration).toBe(2)
+    expect(instrumentTriggers[0]?.note).toBe('C4')
+    vi.advanceTimersByTime(1999)
+    expect(instrumentReleases).toEqual([])
+    vi.advanceTimersByTime(1)
+    expect(instrumentReleases.map((release) => release.note)).toEqual(['C4'])
 
+    instrumentReleases.length = 0
     engine.setSpeed(2)
     part.callback(0, ev)
-    expect(instrumentTriggers[1]?.duration).toBe(1)
+    vi.advanceTimersByTime(999)
+    expect(instrumentReleases).toEqual([])
+    vi.advanceTimersByTime(1)
+    expect(instrumentReleases.map((release) => release.note)).toEqual(['C4'])
+    vi.useRealTimers()
   })
 })
 
@@ -577,5 +602,77 @@ describe('SynthEngine practice loop', () => {
     ])
     expect(part.loop).toBe(true)
     expect(part.loopEnd).toBe(2)
+  })
+})
+
+describe('SynthEngine held notes in wait mode', () => {
+  it('keeps a held key sounding when playback pauses for the next note', async () => {
+    const engine = await loadedEngine(makeMidi([track('a', [note(60, 0), note(62, 1)])], 120))
+    engine.liveNoteOn(60, 0.8)
+    engine.pause()
+
+    expect(instrumentReleaseAll).not.toHaveBeenCalled()
+    expect(instrumentReleases.map((release) => release.note)).not.toContain('C4')
+
+    engine.liveNoteOff(60)
+    expect(instrumentReleases.map((release) => release.note)).toEqual(['C4'])
+  })
+
+  it('keeps a held left-hand note while the right hand moves on, and the reverse', async () => {
+    const engine = await loadedEngine(
+      makeMidi(
+        [track('left', [note(48, 0, 2)]), track('right', [note(72, 0, 0.4), note(74, 0.5, 0.4)])],
+        120,
+      ),
+    )
+
+    engine.liveNoteOn(48, 0.8)
+    engine.liveNoteOn(72, 0.8)
+    // The song advances to the right hand's next note. Wait mode pauses.
+    engine.pause()
+    engine.liveNoteOff(72)
+    engine.liveNoteOn(74, 0.8)
+    expect(instrumentReleases.map((release) => release.note)).toEqual(['C5'])
+    expect(instrumentReleases.map((release) => release.note)).not.toContain('C3')
+
+    engine.liveNoteOff(48)
+    engine.liveNoteOff(74)
+    expect(instrumentReleases.map((release) => release.note)).toEqual(['C5', 'C3', 'D5'])
+
+    instrumentReleases.length = 0
+    engine.liveNoteOn(72, 0.8)
+    engine.liveNoteOn(48, 0.8)
+    engine.pause()
+    engine.liveNoteOff(48)
+    engine.liveNoteOn(50, 0.8)
+    expect(instrumentReleases.map((release) => release.note)).toEqual(['C3'])
+    expect(instrumentReleases.map((release) => release.note)).not.toContain('C5')
+    engine.liveNoteOff(72)
+    expect(instrumentReleases.map((release) => release.note)).toEqual(['C3', 'C5'])
+  })
+
+  it('does not let the song note end cut a key the player is still holding', async () => {
+    const engine = await loadedEngine(makeMidi([track('a', [note(60, 0, 0.5)])], 120))
+    await engine.play(0)
+    const part = holder.parts[0]!
+    vi.useFakeTimers()
+    for (const [, ev] of part.events) part.callback(0, ev)
+    engine.liveNoteOn(60, 0.8)
+
+    vi.advanceTimersByTime(500)
+    expect(instrumentReleases.map((release) => release.note)).not.toContain('C4')
+
+    engine.liveNoteOff(60)
+    expect(instrumentReleases.map((release) => release.note)).toContain('C4')
+    vi.useRealTimers()
+  })
+
+  it('still silences a song note on pause when that key is not held', async () => {
+    const engine = await loadedEngine(makeMidi([track('a', [note(64, 0, 2)])], 120))
+    await engine.play(0)
+    const part = holder.parts[0]!
+    for (const [, ev] of part.events) part.callback(0, ev)
+    engine.pause()
+    expect(instrumentReleases.map((release) => release.note)).toEqual(['E4'])
   })
 })

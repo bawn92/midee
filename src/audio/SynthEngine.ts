@@ -2,8 +2,8 @@ import { getContext, getTransport, immediate, Part, start as toneStart } from 't
 import { getHandPractice, type Hand } from '../core/handPractice'
 import { getKeyboardRange, placedPitch } from '../core/keyboardRange'
 import { noteHandOf } from '../core/midi/hands'
-import { notesForLoop } from '../deadmau5/loopNotes'
 import { audibleDuration, type MidiFile } from '../core/midi/types'
+import { notesForLoop } from '../deadmau5/loopNotes'
 import { createEventSignal } from '../store/eventSignal'
 import type { AudioEngine } from './AudioEngine'
 import {
@@ -28,6 +28,9 @@ interface NoteEvent {
   // Written pitch, before fit-to-range. The hand gate uses this so a note
   // folded across middle C stays with the hand that played it.
   pitch: number
+  // Pitch the key actually sounds, after fit-to-range. Live holds use this
+  // same pitch, so a scheduled release can tell the player's key is still down.
+  soundingPitch: number
   hand: 'left' | 'right' | null
 }
 
@@ -77,6 +80,12 @@ export class SynthEngine implements AudioEngine {
   // rebuild the Part. Drums are `null` and always pass.
   private practiceHand: Hand = getHandPractice().hand
   private otherHandAudible = getHandPractice().otherHandAudible
+  // Pitches the player is physically holding. A wait-mode pause, or a song
+  // note ending, must not release these. Only the matching key-up does.
+  private liveHeld = new Set<number>()
+  // Song notes that have been attacked and have not yet reached their own end.
+  private scheduledSounding = new Map<number, number>()
+  private releaseTimers = new Set<ReturnType<typeof setTimeout>>()
 
   async load(source: MidiFile | AudioBuffer): Promise<void> {
     if (!(source instanceof AudioBuffer)) {
@@ -121,6 +130,7 @@ export class SynthEngine implements AudioEngine {
     if (id === this.currentId) return
     // Release anything currently sounding on the old instrument
     this.instruments.get(this.currentId)?.releaseAll()
+    this.forgetHeldNotes()
     this.currentId = id
     await this.ensureInstrument(id)
   }
@@ -232,6 +242,7 @@ export class SynthEngine implements AudioEngine {
             velocity: note.velocity,
             trackId: track.id,
             pitch: note.pitch,
+            soundingPitch: placed?.pitch ?? note.pitch,
             hand: track.isDrum ? null : noteHandOf(track, note.pitch),
           },
         ])
@@ -257,7 +268,7 @@ export class SynthEngine implements AudioEngine {
       }
       const inst = this.instruments.get(this.currentId)
       const speed = this._speed > 0 ? this._speed : 1
-      inst?.triggerAttackRelease(ev.note, ev.duration / speed, time, ev.velocity)
+      if (inst) this.attackSongNote(inst, ev, time, ev.duration / speed)
     }, partEvents)
     part.start(0)
     this.scheduledPart = part
@@ -309,6 +320,7 @@ export class SynthEngine implements AudioEngine {
             velocity: note.velocity,
             trackId: track.id,
             pitch: note.pitch,
+            soundingPitch: placed?.pitch ?? note.pitch,
             hand: track.isDrum ? null : noteHandOf(track, note.pitch),
           },
         ])
@@ -328,7 +340,7 @@ export class SynthEngine implements AudioEngine {
       }
       const inst = this.instruments.get(this.currentId)
       const speed = this._speed > 0 ? this._speed : 1
-      inst?.triggerAttackRelease(ev.note, ev.duration / speed, time, ev.velocity)
+      if (inst) this.attackSongNote(inst, ev, time, ev.duration / speed)
     }, partEvents)
     const span = end - start
     part.loop = true
@@ -346,7 +358,9 @@ export class SynthEngine implements AudioEngine {
     // reach `transport.start()` and resurrect audio after the pause.
     this.playGeneration++
     getTransport().pause()
-    this.releaseAllInstruments()
+    // Wait mode pauses on every chord. Song notes stop here. A key the
+    // player is still holding keeps sounding until that key comes up.
+    this.silenceScheduledNotes()
   }
 
   seek(time: number): void {
@@ -356,6 +370,7 @@ export class SynthEngine implements AudioEngine {
     this.playGeneration++
     getTransport().stop()
     this.clearScheduled()
+    this.forgetHeldNotes()
     this.releaseAllInstruments()
     if (!wasPlaying) return
     if (this.practiceSeamless && this.practiceWindow) {
@@ -389,16 +404,21 @@ export class SynthEngine implements AudioEngine {
     this.primeLiveInput()
     const inst = this.instruments.get(this.currentId)
     if (!inst) return // still loading — first notes may drop, acceptable tradeoff
+    this.liveHeld.add(pitch)
     inst.triggerAttack(midiToNoteName(pitch), immediate(), velocity)
   }
 
   liveNoteOff(pitch: number): void {
+    this.liveHeld.delete(pitch)
+    // The song may still be sounding this pitch. Its own end releases it.
+    if ((this.scheduledSounding.get(pitch) ?? 0) > 0) return
     const inst = this.instruments.get(this.currentId)
     if (!inst) return
     inst.triggerRelease(midiToNoteName(pitch), immediate())
   }
 
   liveReleaseAll(): void {
+    this.forgetHeldNotes()
     this.releaseAllInstruments()
   }
 
@@ -427,6 +447,9 @@ export class SynthEngine implements AudioEngine {
 
   private clearScheduled(): void {
     this.builtLoop = null
+    // Cancelling the end timers would otherwise leave song notes sounding.
+    // Keys the player is still holding stay down.
+    this.silenceScheduledNotes()
     if (this.scheduledPart) {
       this.scheduledPart.stop(0)
       this.scheduledPart.clear()
@@ -435,11 +458,63 @@ export class SynthEngine implements AudioEngine {
     }
   }
 
+  // Attack now, and release at the note's own end unless the player is still
+  // holding that key. triggerAttackRelease would release on the song timeline
+  // and cut the held note with it.
+  private attackSongNote(
+    inst: InstrumentRuntime,
+    ev: NoteEvent,
+    time: number,
+    duration: number,
+  ): void {
+    inst.triggerAttack(ev.note, time, ev.velocity)
+    const pitch = ev.soundingPitch
+    this.scheduledSounding.set(pitch, (this.scheduledSounding.get(pitch) ?? 0) + 1)
+    const releaseAt = time + duration
+    const delayMs = Math.max(0, (releaseAt - getContext().currentTime) * 1000)
+    const timer = setTimeout(() => {
+      this.releaseTimers.delete(timer)
+      this.endScheduledNote(pitch, ev.note)
+    }, delayMs)
+    this.releaseTimers.add(timer)
+  }
+
+  private endScheduledNote(pitch: number, note: string): void {
+    const left = (this.scheduledSounding.get(pitch) ?? 1) - 1
+    if (left > 0) this.scheduledSounding.set(pitch, left)
+    else this.scheduledSounding.delete(pitch)
+    if (left > 0 || this.liveHeld.has(pitch)) return
+    this.instruments.get(this.currentId)?.triggerRelease(note, immediate())
+  }
+
+  private silenceScheduledNotes(): void {
+    this.clearReleaseTimers()
+    const inst = this.instruments.get(this.currentId)
+    const now = immediate()
+    for (const pitch of this.scheduledSounding.keys()) {
+      if (this.liveHeld.has(pitch)) continue
+      inst?.triggerRelease(midiToNoteName(pitch), now)
+    }
+    this.scheduledSounding.clear()
+  }
+
+  private clearReleaseTimers(): void {
+    for (const timer of this.releaseTimers) clearTimeout(timer)
+    this.releaseTimers.clear()
+  }
+
+  private forgetHeldNotes(): void {
+    this.clearReleaseTimers()
+    this.scheduledSounding.clear()
+    this.liveHeld.clear()
+  }
+
   private releaseAllInstruments(): void {
     for (const inst of this.instruments.values()) inst.releaseAll()
   }
 
   dispose(): void {
+    this.forgetHeldNotes()
     this.clearScheduled()
     getTransport().stop()
     for (const inst of this.instruments.values()) inst.dispose()
