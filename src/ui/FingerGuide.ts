@@ -6,40 +6,49 @@ import type { Theme } from '../renderer/theme'
 import { guideForMidi } from '../songGuide'
 import { paintPrefs, subscribePaint } from './paint'
 
+// Right hand, top-down, fingers pointing up, thumb on the inner (left) side.
+// The left hand is this drawing mirrored, with the numbers kept upright.
+const HAND_OUTLINE =
+  'M74 214 C58 214 48 202 48 186 L46 142 C44 128 36 120 28 108 C16 90 14 70 24 58 C32 48 46 52 50 66 C54 80 56 94 58 106 C62 98 64 78 64 52 C64 34 82 34 82 52 L84 104 C88 96 90 70 90 40 C90 20 110 20 110 40 L112 104 C116 96 118 74 118 50 C118 32 136 32 136 50 L138 108 C142 100 144 84 146 68 C146 54 162 54 162 68 L160 124 C166 146 164 176 154 196 C146 210 132 216 116 216 Z'
+
+const FINGER_FILL: Record<number, string> = {
+  1: 'M28 108 C16 90 14 70 24 58 C32 48 46 52 50 66 C54 80 56 94 58 106 C52 114 40 116 28 108 Z',
+  2: 'M64 52 C64 34 82 34 82 52 L84 112 L64 112 Z',
+  3: 'M90 40 C90 20 110 20 110 40 L112 112 L90 112 Z',
+  4: 'M118 50 C118 32 136 32 136 50 L138 114 L118 114 Z',
+  5: 'M146 68 C146 54 162 54 162 68 L160 118 L146 118 Z',
+}
+
+const FINGER_LABEL: Record<number, { x: number; y: number }> = {
+  1: { x: 34, y: 74 },
+  2: { x: 73, y: 52 },
+  3: { x: 100, y: 40 },
+  4: { x: 127, y: 50 },
+  5: { x: 154, y: 70 },
+}
+
 function handSvg(hand: 'left' | 'right'): string {
-  // Top-down: left hand has the thumb on the right, right hand has it on the left.
-  const digits =
-    hand === 'left'
-      ? [
-          { finger: 5, x: 40, y: 28, h: 42, rot: 0 },
-          { finger: 4, x: 66, y: 16, h: 54, rot: 0 },
-          { finger: 3, x: 92, y: 10, h: 60, rot: 0 },
-          { finger: 2, x: 118, y: 16, h: 54, rot: 0 },
-          { finger: 1, x: 150, y: 52, h: 38, rot: 32 },
-        ]
-      : [
-          { finger: 1, x: 48, y: 52, h: 38, rot: -32 },
-          { finger: 2, x: 80, y: 16, h: 54, rot: 0 },
-          { finger: 3, x: 106, y: 10, h: 60, rot: 0 },
-          { finger: 4, x: 132, y: 16, h: 54, rot: 0 },
-          { finger: 5, x: 158, y: 28, h: 42, rot: 0 },
-        ]
-  const fingers = digits
-    .map(({ finger, x, y, h, rot }) => {
-      const cx = x + 11
-      return `<g class="finger-guide-digit" data-finger="${finger}" transform="rotate(${rot} ${cx} ${y + h})">
-        <rect x="${x}" y="${y}" width="22" height="${h}" rx="11" />
-        <text x="${cx}" y="${y + 15}" text-anchor="middle">${finger}</text>
-      </g>`
+  const mirror = hand === 'left'
+  const fills = ([1, 2, 3, 4, 5] as const)
+    .map(
+      (finger) =>
+        `<path class="finger-guide-digit" data-finger="${finger}" d="${FINGER_FILL[finger]}" />`,
+    )
+    .join('')
+  const labels = ([1, 2, 3, 4, 5] as const)
+    .map((finger) => {
+      const label = FINGER_LABEL[finger]!
+      const x = mirror ? 200 - label.x : label.x
+      return `<text class="finger-guide-num" data-finger="${finger}" x="${x}" y="${label.y}" text-anchor="middle">${finger}</text>`
     })
     .join('')
-  const palm =
-    hand === 'left'
-      ? 'M38 66 C36 52 54 46 74 48 L128 50 C150 48 168 58 174 74 L180 98 C182 112 164 116 142 114 L72 114 C48 116 34 104 34 88 Z'
-      : 'M46 74 C52 58 70 48 92 50 L146 48 C166 46 184 52 182 68 L186 88 C188 104 170 116 146 114 L78 114 C54 116 32 110 34 94 Z'
-  return `<svg class="finger-guide-hand finger-guide-hand--${hand}" viewBox="0 0 220 118" aria-hidden="true">
-    <path class="finger-guide-palm" d="${palm}" />
-    ${fingers}
+  const clip = `finger-hand-clip-${hand}`
+  const art = `<clipPath id="${clip}"><path d="${HAND_OUTLINE}" /></clipPath>
+    <g class="finger-guide-art" clip-path="url(#${clip})">${fills}</g>
+    <path class="finger-guide-outline" d="${HAND_OUTLINE}" />`
+  return `<svg class="finger-guide-hand finger-guide-hand--${hand}" viewBox="0 0 200 230" aria-hidden="true">
+    ${mirror ? `<g transform="translate(200 0) scale(-1 1)">${art}</g>` : art}
+    ${labels}
   </svg>`
 }
 
@@ -79,8 +88,11 @@ export class FingerGuide {
     const { midi, theme, keyboardHeight } = this.read()
     const show = on && Boolean(midi?.tracks.some((track) => track.notes.length > 0))
     this.el.hidden = !show
-    const lift = window.innerWidth <= 720 ? 36 : 0
-    this.el.style.bottom = `${Math.max(0, keyboardHeight + lift)}px`
+    this.el.style.bottom = `${Math.max(0, keyboardHeight)}px`
+    document.documentElement.style.setProperty(
+      '--finger-guide-h',
+      `${Math.max(0, this.el.offsetHeight)}px`,
+    )
     if (!show || !midi) return
     const range = getKeyboardRange()
     const guide = guideForMidi(midi)
@@ -101,6 +113,11 @@ export class FingerGuide {
           '--finger-color',
           hit ? `#${hit.color.toString(16).padStart(6, '0')}` : '',
         )
+      }
+      for (const label of svg.querySelectorAll<SVGTextElement>('.finger-guide-num')) {
+        const finger = Number(label.dataset.finger)
+        const hit = due.find((item) => item.hand === hand && item.finger === finger)
+        label.classList.toggle('is-active', Boolean(hit))
       }
     }
   }

@@ -6,8 +6,8 @@
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
-  height: 92px;
-  padding: 0 8%;
+  height: 168px;
+  padding: 0 6%;
   pointer-events: none;
 }
 
@@ -16,47 +16,52 @@
 }
 
 .finger-guide-hand {
-  width: min(220px, 38vw);
-  height: 88px;
+  width: min(168px, 28vw);
+  height: 164px;
   overflow: visible;
 }
 
-.finger-guide-palm,
-.finger-guide-digit rect {
+.finger-guide-digit {
   fill: transparent;
-  stroke: color-mix(in srgb, var(--text-1) 78%, transparent);
-  stroke-width: 2.2;
+  stroke: none;
 }
 
-.finger-guide-digit text {
-  fill: var(--text-2);
+.finger-guide-outline {
+  fill: none;
+  stroke: color-mix(in srgb, var(--text-1) 82%, transparent);
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.finger-guide-num {
+  fill: var(--text-1);
   font:
-    700 11px / 1 Figtree,
+    700 13px / 1 Figtree,
     system-ui,
     sans-serif;
 }
 
-.finger-guide-digit.is-active rect {
+.finger-guide-digit.is-active {
   fill: var(--finger-color);
-  stroke: var(--finger-color);
 }
 
-.finger-guide-digit.is-active text {
+.finger-guide-num.is-active {
   fill: #1a1430;
 }
 
-:root[data-scene='highway'] .finger-guide-palm,
-:root[data-scene='highway'] .finger-guide-digit rect {
-  stroke: rgba(232, 228, 255, 0.88);
+:root[data-scene="highway"] .finger-guide-outline {
+  stroke: rgba(236, 232, 255, 0.92);
 }
 
-:root[data-scene='golden-hour'] .finger-guide-palm,
-:root[data-scene='golden-hour'] .finger-guide-digit rect,
-:root[data-scene='rainy-study'] .finger-guide-palm,
-:root[data-scene='rainy-study'] .finger-guide-digit rect,
-:root[data-scene='night'] .finger-guide-palm,
-:root[data-scene='night'] .finger-guide-digit rect {
-  stroke: color-mix(in srgb, var(--text-1) 70%, transparent);
+:root[data-scene="highway"] .finger-guide-num {
+  fill: #f4f1ff;
+}
+
+:root[data-scene="golden-hour"] .finger-guide-outline,
+:root[data-scene="rainy-study"] .finger-guide-outline,
+:root[data-scene="night"] .finger-guide-outline {
+  stroke: color-mix(in srgb, var(--text-1) 78%, transparent);
 }
 
 #ts-fingers {
@@ -76,12 +81,35 @@
   }
 
   #finger-guide {
-    height: 68px;
-    padding: 0 3%;
+    height: 118px;
+    padding: 0 2%;
   }
 
   .finger-guide-hand {
-    width: min(150px, 44vw);
-    height: 64px;
+    width: min(112px, 30vw);
+    height: 114px;
+  }
+
+  .finger-guide-num {
+    font-size: 12px;
+  }
+
+  /* The range chip sits above the hands, not between them. */
+  html[data-finger-guide="on"][data-scene] .gh-phone-dock {
+    bottom: calc(
+      var(--keyboard-h, 140px) +
+      var(--finger-guide-h, 118px) +
+      8px +
+      env(safe-area-inset-bottom)
+    );
+  }
+
+  html[data-finger-guide="on"][data-scene] #lower-left .kbd-range-mount {
+    bottom: calc(
+      var(--keyboard-h, 140px) +
+      var(--finger-guide-h, 118px) +
+      56px +
+      env(safe-area-inset-bottom)
+    );
   }
 }
