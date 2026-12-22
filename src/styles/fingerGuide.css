@@ -6,8 +6,9 @@
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
-  height: 168px;
-  padding: 0 6%;
+  height: 138px;
+  padding: 0 16%;
+  overflow: hidden;
   pointer-events: none;
 }
 
@@ -16,30 +17,24 @@
 }
 
 .finger-guide-hand {
-  width: min(168px, 28vw);
-  height: 164px;
+  width: min(310px, 24vw);
+  height: 188px;
+  margin-bottom: -50px;
   overflow: visible;
 }
 
 .finger-guide-digit {
   fill: transparent;
-  stroke: none;
 }
 
 .finger-guide-outline {
-  fill: none;
-  stroke: color-mix(in srgb, var(--text-1) 82%, transparent);
-  stroke-width: 2.4;
-  stroke-linejoin: round;
-  stroke-linecap: round;
+  fill: var(--finger-ink, var(--text-1));
 }
 
 .finger-guide-num {
-  fill: var(--text-1);
-  font:
-    700 13px / 1 Figtree,
-    system-ui,
-    sans-serif;
+  fill: var(--finger-ink, var(--text-1));
+  font-family: Figtree, system-ui, sans-serif;
+  font-weight: 700;
 }
 
 .finger-guide-digit.is-active {
@@ -47,21 +42,15 @@
 }
 
 .finger-guide-num.is-active {
-  fill: #1a1430;
+  fill: #24160f;
 }
 
-:root[data-scene="highway"] .finger-guide-outline {
-  stroke: rgba(236, 232, 255, 0.92);
+:root[data-scene="highway"] {
+  --finger-ink: #efe6d6;
 }
 
-:root[data-scene="highway"] .finger-guide-num {
-  fill: #f4f1ff;
-}
-
-:root[data-scene="golden-hour"] .finger-guide-outline,
-:root[data-scene="rainy-study"] .finger-guide-outline,
-:root[data-scene="night"] .finger-guide-outline {
-  stroke: color-mix(in srgb, var(--text-1) 78%, transparent);
+:root[data-scene="golden-hour"] {
+  --finger-ink: #4a2f1e;
 }
 
 #ts-fingers {
@@ -81,24 +70,21 @@
   }
 
   #finger-guide {
-    height: 118px;
-    padding: 0 2%;
+    height: 104px;
+    padding: 0 1%;
   }
 
   .finger-guide-hand {
-    width: min(112px, 30vw);
-    height: 114px;
-  }
-
-  .finger-guide-num {
-    font-size: 12px;
+    width: min(176px, 46vw);
+    height: 118px;
+    margin-bottom: -18px;
   }
 
   /* The range chip sits above the hands, not between them. */
   html[data-finger-guide="on"][data-scene] .gh-phone-dock {
     bottom: calc(
       var(--keyboard-h, 140px) +
-      var(--finger-guide-h, 118px) +
+      var(--finger-guide-h, 104px) +
       8px +
       env(safe-area-inset-bottom)
     );
@@ -107,7 +93,7 @@
   html[data-finger-guide="on"][data-scene] #lower-left .kbd-range-mount {
     bottom: calc(
       var(--keyboard-h, 140px) +
-      var(--finger-guide-h, 118px) +
+      var(--finger-guide-h, 104px) +
       56px +
       env(safe-area-inset-bottom)
     );
