@@ -5,7 +5,7 @@ import { BitmapFont, BitmapFontManager, BitmapText, Container, Graphics, TextSty
 // which calls begin()/place()/end() from its existing per-frame loop — no
 // second pass over the notes.
 //
-// Cost model: one BitmapFont (8 glyphs, rasterised once from the app's Inter
+// Cost model: one BitmapFont (8 glyphs, rasterised once from the app's sans
 // face) and a pool of BitmapText objects reused across frames. Setting
 // `.text` on a BitmapText only repositions glyph sprites, so a frame with N
 // labels is N sprite updates and zero canvas rasterisation. With labels off
@@ -118,7 +118,7 @@ export class NoteLabelLayer {
       BitmapFont.install({
         name: FONT_NAME,
         style: {
-          fontFamily: 'Inter, system-ui, sans-serif',
+          fontFamily: '"Public Sans", system-ui, sans-serif',
           fontSize: FONT_SIZE,
           fontWeight: '600',
           fill: 0xffffff,

@@ -97,7 +97,7 @@ export class ExportStorageError extends Error {
 
 let sinkMode: 'auto' | 'memory' = 'auto'
 
-// Devtools A/B (peak memory of the two paths), like bakedGlow's switch — under
+// Devtools A/B (peak memory of the two paths) — under
 // `npm run dev`: (await import('/src/export/opfsExports.ts')).setExportSinkMode('memory')
 export function setExportSinkMode(mode: 'auto' | 'memory'): void {
   sinkMode = mode

@@ -103,7 +103,7 @@ class IntervalsExercise implements Exercise {
       this.ctx.overlay.celebrationSwell(
         viewport.config.canvasWidth / 2,
         viewport.nowLineY,
-        0x7ee7b8,
+        this.ctx.services.renderer.currentTheme.nowLine,
       )
       this.ctx.log.hit(0)
     } else {

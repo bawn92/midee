@@ -1,4 +1,5 @@
 import { Metronome } from './audio/Metronome'
+import { RoomSound } from './audio/RoomSound'
 import { INSTRUMENTS, type InstrumentId, SynthEngine } from './audio/SynthEngine'
 import { MasterClock } from './core/clock/MasterClock'
 import { type BusNoteEvent, InputBus } from './core/input/InputBus'
@@ -50,8 +51,7 @@ import type { LearnController } from './modes/LearnController'
 import { setNextLiveOpts } from './modes/LiveMode'
 import { MODE_CAPTURES_LIVE, type ModeContext } from './modes/ModeController'
 import { PianoRollRenderer } from './renderer/PianoRollRenderer'
-import { ALL_PARTICLE_STYLES, PARTICLE_STYLES, type ParticleStyle } from './renderer/particleStyles'
-import { ALL_THEMES, accentCSS, THEMES, type Theme, type ThemeId } from './renderer/theme'
+import { accentCSS, type RoomId } from './renderer/theme'
 import type { AppMode, AppStore } from './store/state'
 import { watch } from './store/watch'
 import {
@@ -201,9 +201,9 @@ export class App {
   private chordOverlayOn = false
   private noteLabelsOn = false
 
-  private themeIndex = indexOfId(THEMES, themeStore.load())
   private instrumentIndex = indexOfId(INSTRUMENTS, instrumentStore.load())
-  private particleIndex = indexOfId(PARTICLE_STYLES, particleStore.load())
+  private roomSoundOn = roomSoundStore.load()
+  private roomSound = new RoomSound(this.roomSoundOn)
   private audioPrimed = false
   // Analytics one-shot flags. Reset when a new file is loaded so a user
   // who opens MIDI A then MIDI B gets `first_play` events for both.
@@ -330,13 +330,14 @@ export class App {
 
     // Wire the LivePerformanceBus fan-out sinks. Audio and visual-key
     // feedback fire unconditionally (every mode). Capture-mode sinks
-    // (looper + session + particles) gate on MODE_CAPTURES_LIVE.
+    // (looper + session + dust) gate on MODE_CAPTURES_LIVE.
     this.unsubs.push(
       this.performanceBus.subscribeNotes(
         // Audio + visual: always fire so every key-press is heard and seen.
         (evt) => {
           this.synth.liveNoteOn(evt.pitch, evt.velocity)
           this.liveNotes.press(evt.pitch, evt.velocity, evt.clockTime)
+          this.roomSound.heard()
         },
         (evt) => {
           this.synth.liveNoteOff(evt.pitch)
@@ -383,6 +384,7 @@ export class App {
           void this.loadRecent(recentId)
         }
       },
+      () => this.toggleRoomSound(),
     )
 
     this.controls = new Controls({
@@ -394,7 +396,6 @@ export class App {
       },
       onZoom: (pps) => this.renderer.setZoom(pps),
       onTranspose: (semitones) => this.applyTranspose(semitones),
-      onThemeCycle: () => this.cycleTheme(),
       onMidiConnect: () => void this.connectMidi(),
       onOpenTracks: () => this.trackPanel.toggle(),
       onRecord: () => {
@@ -408,7 +409,6 @@ export class App {
       onLearnThis: () => this.enterLearnWithCurrentMidi(),
       onHome: () => this.enterHomeMode(),
       onInstrumentCycle: () => this.cycleInstrument(),
-      onParticleCycle: () => this.cycleParticleStyle(),
       onLoopToggle: (method) => {
         trackEvent('live_action', { action: 'loop_toggle', method })
         this.liveLooper.toggle()
@@ -533,37 +533,38 @@ export class App {
       ),
     )
 
-    // Customization popover bundles theme / particles / chord toggle -
-    // collapses three topbar pills into a single trigger.
-    this.customizeMenu = new CustomizeMenu(
-      this.controls.customizeSlot,
-      overlay,
-      THEMES,
-      PARTICLE_STYLES,
-      {
-        onSelectTheme: (idx) => this.setThemeByIndex(idx, 'menu'),
-        onSelectParticle: (idx) => this.setParticleByIndex(idx, 'menu'),
-        onToggleChord: () => this.toggleChordOverlay(),
-        onToggleNoteLabels: () => this.toggleNoteLabels(),
-        // Locale change is rare, and almost every part of the UI was built
-        // with the previous locale baked in via template literals. Reload
-        // is the simplest correct path: persistence happens in setLocale,
-        // boot picks it up, the next paint is fully translated. No stale
-        // strings, no in-place re-render machinery to maintain.
-        onSelectLocale: (code) => {
-          void setLocale(code).then(() => window.location.reload())
-        },
+    this.customizeMenu = new CustomizeMenu(this.controls.customizeSlot, overlay, {
+      onToggleRoomSound: () => this.toggleRoomSound(),
+      onToggleChord: () => this.toggleChordOverlay(),
+      onToggleNoteLabels: () => this.toggleNoteLabels(),
+      // Locale change is rare, and almost every part of the UI was built
+      // with the previous locale baked in via template literals. Reload
+      // is the simplest correct path: persistence happens in setLocale,
+      // boot picks it up, the next paint is fully translated. No stale
+      // strings, no in-place re-render machinery to maintain.
+      onSelectLocale: (code) => {
+        void setLocale(code).then(() => window.location.reload())
       },
-    )
+    })
     this.customizeMenu.setChord(this.chordOverlayOn)
 
     this.noteLabelsOn = noteLabelsStore.load()
     this.renderer.setNoteLabels(this.noteLabelsOn)
     this.customizeMenu.setNoteLabels(this.noteLabelsOn)
 
-    this.applyTheme(THEMES[this.themeIndex]!)
+    this.pushRoomSound()
+    this.enterRoom()
+    this.unsubs.push(
+      watch(
+        () => this.store.state.mode,
+        () => this.enterRoom(),
+      ),
+      watch(
+        () => this.store.state.status === 'playing',
+        (playing) => this.roomSound.setPlaying(playing),
+      ),
+    )
     this.applyInstrument()
-    this.applyParticleStyle()
 
     // Idle-time warmups. None of these affect first paint — they trade
     // background bandwidth for "feels instant" on first-click flows. All
@@ -575,6 +576,7 @@ export class App {
     //   • modal chunks → first export / file-picker / post-session click
     //   • LearnController (only when Learn is enabled) → first Learn entry
     whenIdle(() => this.synth.preloadDefault())
+    whenIdle(() => this.renderer.preloadRoom('winter'))
     whenIdle(() => void import('@tonejs/midi'))
     // Chunk-only prefetch: failures are harmless (the click path goes through
     // lazyHandle, which retries or reloads a stale tab), so swallow them
@@ -1055,28 +1057,34 @@ export class App {
     }
   }
 
-  private cycleTheme(): void {
-    this.setThemeByIndex((this.themeIndex + 1) % THEMES.length, 'cycle')
+  // Files perform in the club; playing for yourself and practising happen at
+  // home, on a winter night.
+  private enterRoom(): void {
+    const { mode } = this.store.state
+    const room: RoomId = mode === 'live' || mode === 'learn' ? 'winter' : 'club'
+    this.renderer.setRoom(room)
+    this.roomSound.enter(room)
+    const theme = this.renderer.currentTheme
+    this.trackPanel.setTheme(theme)
+    const root = document.documentElement
+    root.dataset.room = room
+    const accent = accentCSS(theme)
+    root.style.setProperty('--accent', accent)
+    root.style.setProperty('--accent-soft', `${accent}2e`)
+    root.style.setProperty('--accent-glow', `${accent}66`)
   }
 
-  private setThemeByIndex(idx: number, method: 'cycle' | 'menu'): void {
-    if (idx < 0 || idx >= THEMES.length) return
-    this.themeIndex = idx
-    const theme = THEMES[idx]!
-    // A material theme is a complete visual preset. Selecting it also restores
-    // its authored particles, even from Off or when reselecting the same theme.
-    // The particle picker can still override that choice afterwards.
-    if (theme.recommendedParticles) {
-      this.setParticleByIndex(
-        PARTICLE_STYLES.findIndex((p) => p.id === theme.recommendedParticles),
-        method,
-      )
-    }
-    // Present the new surface only after the old effect has been cleared, so
-    // a paused preview cannot retain particles belonging to the previous theme.
-    this.applyTheme(theme)
-    themeStore.save(theme.id)
-    trackEvent('theme_changed', { theme: theme.name, theme_id: theme.id, method })
+  private toggleRoomSound(): void {
+    this.roomSoundOn = !this.roomSoundOn
+    roomSoundStore.save(this.roomSoundOn)
+    this.roomSound.setEnabled(this.roomSoundOn)
+    this.pushRoomSound()
+    trackEvent('room_sound_toggled', { on: this.roomSoundOn })
+  }
+
+  private pushRoomSound(): void {
+    this.customizeMenu.setRoomSound(this.roomSoundOn)
+    this.dropzone.setRoomSound(this.roomSoundOn)
   }
 
   private cycleInstrument(): void {
@@ -1106,24 +1114,6 @@ export class App {
     this.controls.updateInstrument(t(info.nameKey))
     this.instrumentMenu?.setCurrent(info.id)
     void this.synth.setInstrument(info.id)
-  }
-
-  private cycleParticleStyle(): void {
-    this.setParticleByIndex((this.particleIndex + 1) % PARTICLE_STYLES.length, 'cycle')
-  }
-
-  private setParticleByIndex(idx: number, method: 'cycle' | 'menu'): void {
-    if (idx < 0 || idx >= PARTICLE_STYLES.length || idx === this.particleIndex) return
-    this.particleIndex = idx
-    this.applyParticleStyle()
-    particleStore.save(PARTICLE_STYLES[idx]!.id)
-    trackEvent('particle_changed', { style: PARTICLE_STYLES[idx]!.id, method })
-  }
-
-  private applyParticleStyle(): void {
-    const info = PARTICLE_STYLES[this.particleIndex]!
-    this.renderer.setParticleStyle(info.id)
-    this.customizeMenu?.setParticle(this.particleIndex)
   }
 
   private async startExport(settings: ExportSettings): Promise<void> {
@@ -1173,12 +1163,9 @@ export class App {
       device_memory: nav.deviceMemory ?? null,
       export_w: planPixels?.width ?? null,
       export_h: planPixels?.height ?? null,
-      // What the frame costs on this device: the GPU, and the look (theme
-      // sets the glow — about half the render on weak GPUs — particles and
-      // labels add draw work; instrument sets the offline audio render).
+      // What the frame costs on this device: the GPU, and the look
+      // (labels add draw work; instrument sets the offline audio render).
       gpu: webglRendererName(),
-      theme: THEMES[this.themeIndex]?.id ?? null,
-      particles: PARTICLE_STYLES[this.particleIndex]?.id ?? null,
       note_labels: this.noteLabelsOn,
       instrument: INSTRUMENTS[this.instrumentIndex]?.id ?? null,
     }
@@ -1964,18 +1951,9 @@ export class App {
     this.audioPrimed = true
     this.clock.prime()
     this.synth.primeLiveInput()
+    this.roomSound.start()
     window.removeEventListener('pointerdown', this.onFirstPointerDown)
     window.removeEventListener('keydown', this.onFirstKeyDown)
-  }
-
-  private applyTheme(theme: Theme): void {
-    this.renderer.setTheme(theme)
-    this.customizeMenu?.setTheme(this.themeIndex)
-    this.trackPanel?.setTheme(theme)
-    const accent = accentCSS(theme)
-    document.documentElement.style.setProperty('--accent', accent)
-    document.documentElement.style.setProperty('--accent-soft', `${accent}2e`)
-    document.documentElement.style.setProperty('--accent-glow', `${accent}66`)
   }
 
   private showLoading(): void {
@@ -2028,6 +2006,7 @@ export class App {
     this.customizeMenu.dispose()
     this.clock.dispose()
     this.renderer.destroy()
+    this.roomSound.dispose()
     this.synth.dispose()
   }
 }
@@ -2036,12 +2015,6 @@ export class App {
 // localStorage. Defined here (not in persistence.ts) because they validate
 // against rosters owned by other modules. Stored as stable ids, with a one-shot
 // migration from the old `midee.*Index` integer keys (see `idPersisted`).
-const themeStore = idPersisted<ThemeId>(
-  'midee.theme',
-  'sunset',
-  THEMES.map((t) => t.id),
-  { key: 'midee.themeIndex', ids: ALL_THEMES.map((t) => t.id) },
-)
 // New visitors default to Upright (1.2 MB of self-hosted samples) so first-load
 // is fast. Returning users keep whatever they had, including Salamander Grand.
 const instrumentStore = idPersisted<InstrumentId>(
@@ -2049,12 +2022,6 @@ const instrumentStore = idPersisted<InstrumentId>(
   'upright',
   INSTRUMENTS.map((i) => i.id),
   { key: 'midee.instrumentIndex', ids: INSTRUMENTS.map((i) => i.id) },
-)
-const particleStore = idPersisted<ParticleStyle>(
-  'midee.particle',
-  'embers',
-  PARTICLE_STYLES.map((s) => s.id),
-  { key: 'midee.particleIndex', ids: ALL_PARTICLE_STYLES.map((s) => s.id) },
 )
 const metronomeBpmStore = numberPersisted('midee.metronomeBpm', 120, 40, 240)
 // Chord readout defaults *on*: it's the headline live-mode cue. The
@@ -2064,6 +2031,8 @@ const chordOverlayStore = booleanPersisted('midee.chordOverlay', true)
 // Note-name labels on the bars default off — a play-along aid, not the
 // default look. Never rename the key.
 const noteLabelsStore = booleanPersisted('midee.noteLabels', false)
+// Only ever heard after the first tap or keypress, and quiet.
+const roomSoundStore = booleanPersisted('midee.roomSound', true)
 
 // Persisted id → list index. Stores only return roster ids, so -1 is unreachable.
 function indexOfId<T extends { id: string }>(list: readonly T[], id: string): number {

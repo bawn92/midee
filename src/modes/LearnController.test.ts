@@ -119,7 +119,6 @@ function makeFakeCtx() {
         setLiveNotesVisible: vi.fn(),
         addLayer: vi.fn(),
         removeLayer: vi.fn(),
-        setVisible: vi.fn(),
       },
       input: null as never,
       metronome: null as never,

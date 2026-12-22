@@ -1,29 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { type MidiTrack, TRACK_COLOR_SLOTS } from '../core/midi/types'
-import {
-  ALL_THEMES,
-  accentCSS,
-  getTrackColor,
-  liveNoteColor,
-  THEMES,
-  type Theme,
-  type ThemeId,
-} from './theme'
-
-// Compile-time exhaustiveness over the `ThemeId` union.
-const EXPECTED_THEME_IDS: Record<ThemeId, true> = {
-  dark: true,
-  midnight: true,
-  neon: true,
-  sunset: true,
-  ocean: true,
-  'smoked-glass': true,
-  'aurora-silk': true,
-  'lacquer-gold': true,
-  opal: true,
-  'liquid-glass': true,
-  'ember-mist': true,
-}
+import { accentCSS, getTrackColor, liveNoteColor, roomTheme, THEMES, type Theme } from './theme'
 
 const track = (colorIndex: number): MidiTrack => ({
   id: 't',
@@ -39,7 +16,7 @@ describe('getTrackColor', () => {
   // The TrackPanel swatch resolves through this function so the dropdown
   // colour matches the on-canvas note. If this drifts, swatches lie about
   // which track is which — the bug we just fixed.
-  it.each(THEMES)('returns the theme palette colour for $name', (theme) => {
+  it.each(THEMES)('returns the theme palette colour for the $id', (theme) => {
     for (let i = 0; i < theme.trackColors.length; i++) {
       expect(getTrackColor(track(i), theme)).toBe(theme.trackColors[i])
     }
@@ -80,13 +57,13 @@ describe('liveNoteColor', () => {
   })
 })
 
-describe('theme roster', () => {
-  it('retains exactly one catalog entry per persisted ThemeId', () => {
-    const ids = ALL_THEMES.map((t) => t.id)
-    expect([...ids].sort()).toEqual(Object.keys(EXPECTED_THEME_IDS).sort())
+describe('rooms', () => {
+  it('has one theme per room, and finds it by id', () => {
+    for (const theme of THEMES) expect(roomTheme(theme.id)).toBe(theme)
+    expect(THEMES.map((t) => t.id)).toEqual(['club', 'winter'])
   })
 
-  it.each(THEMES)('$name has exactly TRACK_COLOR_SLOTS track colours', (theme) => {
+  it.each(THEMES)('$id has exactly TRACK_COLOR_SLOTS track colours', (theme) => {
     expect(theme.trackColors).toHaveLength(TRACK_COLOR_SLOTS)
   })
 })

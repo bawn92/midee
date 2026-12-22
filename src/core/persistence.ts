@@ -45,7 +45,7 @@ function safeSetItem(key: string, value: string): void {
   }
 }
 
-// String id from a fixed roster (theme / instrument / particle style). Ids are
+// String id from a fixed roster (e.g. instrument). Ids are
 // order-independent, so reordering a roster can't change a saved preference.
 // `legacy` migrates an old integer-index key once: when the new key is absent
 // and the index is valid, the id is returned and written under the new key.
