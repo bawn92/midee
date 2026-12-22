@@ -66,6 +66,11 @@ const es: Messages = {
   // ── Settings popover ──────────────────────────
   'customize.aria': 'Ajustes',
   'customize.title': 'Ajustes',
+  'focus.label': 'Enfoque',
+  'focus.name': 'Enfoque en el piano',
+  'focus.enter': 'Acercarse al piano (F)',
+  'focus.leave': 'Volver a la sala (F)',
+  'focus.sub': 'De cerca a las teclas, con notas que caen en barras sencillas',
   'customize.roomSound': 'Sonido de la sala',
   'customize.roomSound.sub': 'Murmullo en el club, viento fuera en casa',
   'customize.chord': 'Lectura de acordes',

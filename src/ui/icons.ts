@@ -106,6 +106,15 @@ export const icons = {
       `<rect x="2" y="4" width="20" height="16" rx="2"/><line x1="2" y1="14" x2="22" y2="14"/><line x1="7" y1="4"  x2="7"  y2="14"/><line x1="12" y1="4" x2="12" y2="14"/><line x1="17" y1="4" x2="17" y2="14"/><rect x="5"  y="4" width="3" height="6" rx="1" fill="currentColor" stroke="none"/><rect x="10" y="4" width="3" height="6" rx="1" fill="currentColor" stroke="none"/><rect x="15" y="4" width="3" height="6" rx="1" fill="currentColor" stroke="none"/>`,
     ),
 
+  // Falling bars over a stretch of keys.
+  focus: (size: Size = 14): string =>
+    svgStroke(
+      size,
+      `<path d="M3 15h18v6H3zM9 15v6M15 15v6"/><path d="M6 4v7M12 2v5M18 6v5" stroke-width="3"/>`,
+      1.7,
+      'aria-hidden="true"',
+    ),
+
   film: (size: Size = 26): string =>
     svgStroke(
       size,

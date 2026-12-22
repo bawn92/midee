@@ -63,6 +63,11 @@ const ja: Messages = {
 
   'customize.aria': '設定',
   'customize.title': '設定',
+  'focus.label': 'フォーカス',
+  'focus.name': 'ピアノフォーカス',
+  'focus.enter': 'ピアノに近づく (F)',
+  'focus.leave': '部屋に戻る (F)',
+  'focus.sub': '鍵盤に寄り、シンプルなバーでノートが落ちてきます',
   'customize.roomSound': '部屋の音',
   'customize.roomSound.sub': 'クラブのざわめき、家では窓の外の風',
   'customize.chord': 'コード表示',

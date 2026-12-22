@@ -51,6 +51,7 @@ import type { LearnController } from './modes/LearnController'
 import { setNextLiveOpts } from './modes/LiveMode'
 import { MODE_CAPTURES_LIVE, type ModeContext } from './modes/ModeController'
 import { PianoRollRenderer } from './renderer/PianoRollRenderer'
+import { openFocusRange, type PitchRange } from './renderer/pianoFocus'
 import { accentCSS, type RoomId } from './renderer/theme'
 import type { AppMode, AppStore } from './store/state'
 import { watch } from './store/watch'
@@ -119,6 +120,10 @@ export class App {
   private pendingSession: { events: CapturedEvent[]; duration: number } | null = null
   private instrumentMenu!: InstrumentMenu
   private activeMouseNote: number | null = null
+  private pianoFocusOn = false
+  private pianoFocusAvailable = false
+  // Lowest and highest key played since live mode opened or the octave moved.
+  private playedRange: PitchRange | null = null
   dropzone!: DropZone
   private midiPickerHandle = lazyHandle(() =>
     import('./ui/MidiPickerModal').then(({ MidiPickerModal }) => {
@@ -407,6 +412,7 @@ export class App {
       onOpenFile: () => this.openFilePicker(),
       onModeRequest: (mode) => this.requestMode(mode),
       onLearnThis: () => this.enterLearnWithCurrentMidi(),
+      onPianoFocus: (method) => this.togglePianoFocus(method),
       onHome: () => this.enterHomeMode(),
       onInstrumentCycle: () => this.cycleInstrument(),
       onLoopToggle: (method) => {
@@ -534,6 +540,7 @@ export class App {
     )
 
     this.customizeMenu = new CustomizeMenu(this.controls.customizeSlot, overlay, {
+      onTogglePianoFocus: () => this.togglePianoFocus('menu'),
       onToggleRoomSound: () => this.toggleRoomSound(),
       onToggleChord: () => this.toggleChordOverlay(),
       onToggleNoteLabels: () => this.toggleNoteLabels(),
@@ -551,6 +558,13 @@ export class App {
     this.noteLabelsOn = noteLabelsStore.load()
     this.renderer.setNoteLabels(this.noteLabelsOn)
     this.customizeMenu.setNoteLabels(this.noteLabelsOn)
+
+    this.pianoFocusOn = pianoFocusStore.load()
+    this.renderer.onFocusAvailable = (available) => {
+      this.pianoFocusAvailable = available
+      this.pushPianoFocus()
+    }
+    this.renderer.setPianoFocus(this.pianoFocusOn)
 
     this.pushRoomSound()
     this.enterRoom()
@@ -706,7 +720,11 @@ export class App {
           this.performanceBus.routePedalUp('keyboard')
         }
       }),
-      this.keyboardInput.octave.subscribe((o) => this.controls.updateOctave(o)),
+      this.keyboardInput.octave.subscribe((o) => {
+        this.controls.updateOctave(o)
+        this.playedRange = null
+        this.reframeOpenPiano()
+      }),
       this.inputBus.noteOn.subscribe((evt) => {
         if (evt) this.handleLiveNoteOn(evt)
       }),
@@ -833,6 +851,9 @@ export class App {
       this.renderer.burstParticleAt(evt.pitch)
       this.capture.captureNoteOn(evt.pitch, evt.velocity, evt.clockTime)
     }
+
+    // Not `mode`: a first note at home has just opened live mode.
+    if (this.store.state.mode === 'live') this.widenOpenPiano(evt.pitch)
 
     // Live mode's "tap a note to start the session" shortcut.
     if (mode === 'live') {
@@ -1072,6 +1093,46 @@ export class App {
     root.style.setProperty('--accent', accent)
     root.style.setProperty('--accent-soft', `${accent}2e`)
     root.style.setProperty('--accent-glow', `${accent}66`)
+    if (mode !== 'live') this.playedRange = null
+    this.reframeOpenPiano()
+  }
+
+  // ── Piano focus ────────────────────────────────────────────────────────
+  private togglePianoFocus(method: 'button' | 'shortcut' | 'menu'): void {
+    this.pianoFocusOn = !this.pianoFocusOn
+    pianoFocusStore.save(this.pianoFocusOn)
+    this.renderer.setPianoFocus(this.pianoFocusOn)
+    trackEvent('piano_focus_toggled', {
+      on: this.pianoFocusOn,
+      mode: this.store.state.mode,
+      method,
+    })
+  }
+
+  private pushPianoFocus(): void {
+    const active = this.pianoFocusOn && this.pianoFocusAvailable
+    this.controls.updatePianoFocus(this.pianoFocusAvailable, this.pianoFocusOn)
+    this.customizeMenu.setPianoFocus(this.pianoFocusOn)
+    document.documentElement.toggleAttribute('data-piano-focus', active)
+  }
+
+  // Playing freely has no piece to frame, so the view holds the octaves around
+  // the computer keyboard and opens out for anything played beyond them.
+  private reframeOpenPiano(): void {
+    const live = this.store.state.mode === 'live'
+    this.renderer.setOpenRange(
+      live ? openFocusRange(this.keyboardInput.octave.value, this.playedRange) : null,
+    )
+  }
+
+  private widenOpenPiano(pitch: number): void {
+    const { playedRange } = this
+    if (playedRange && pitch >= playedRange.min && pitch <= playedRange.max) return
+    this.playedRange = {
+      min: Math.min(pitch, playedRange?.min ?? pitch),
+      max: Math.max(pitch, playedRange?.max ?? pitch),
+    }
+    this.reframeOpenPiano()
   }
 
   private toggleRoomSound(): void {
@@ -2028,6 +2089,7 @@ const metronomeBpmStore = numberPersisted('midee.metronomeBpm', 120, 40, 240)
 // boolean store treats "no preference" as the fallback (true), and only
 // an explicit "false" turns it off.
 const chordOverlayStore = booleanPersisted('midee.chordOverlay', true)
+const pianoFocusStore = booleanPersisted('midee.pianoFocus', false)
 // Note-name labels on the bars default off — a play-along aid, not the
 // default look. Never rename the key.
 const noteLabelsStore = booleanPersisted('midee.noteLabels', false)

@@ -345,6 +345,7 @@ type EventMap = {
   // Customization. `method` distinguishes the topbar cycle button from a menu
   // pick.
   room_sound_toggled: { on: boolean }
+  piano_focus_toggled: { on: boolean; mode: string; method: 'button' | 'shortcut' | 'menu' }
   instrument_changed: { from: string | undefined; to: string; method: 'cycle' | 'menu' }
   // Live commands, split by how they were invoked. The Shift+letter shortcuts
   // and the HUD buttons call the same handlers, so nothing previously recorded

@@ -63,6 +63,11 @@ const zhCN: Messages = {
 
   'customize.aria': '设置',
   'customize.title': '设置',
+  'focus.label': '专注',
+  'focus.name': '钢琴专注',
+  'focus.enter': '靠近钢琴 (F)',
+  'focus.leave': '回到房间 (F)',
+  'focus.sub': '镜头靠近琴键，音符以简洁的长条落下',
   'customize.roomSound': '环境声',
   'customize.roomSound.sub': '俱乐部里的低语，家中窗外的风',
   'customize.chord': '和弦显示',

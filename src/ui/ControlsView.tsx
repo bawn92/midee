@@ -31,6 +31,9 @@ export interface TopStripProps {
   onMidi: () => void
   onRecord: () => void
   onLearnThis: () => void
+  focusAvailable: () => boolean
+  focusOn: () => boolean
+  onFocus: () => void
   registerEl: (el: HTMLElement) => void
   registerTracksBtn: (el: HTMLButtonElement) => void
 }
@@ -279,6 +282,19 @@ export function TopStripView(props: TopStripProps) {
             see #top-strip in main.css) clips the contextual pills (export,
             MIDI, tracks) before it ever reaches Settings. */}
         <span id="ts-customize-slot" />
+        <button
+          class="ts-pill"
+          classList={{ hidden: !props.focusAvailable(), 'ts-pill--on': props.focusOn() }}
+          id="ts-focus"
+          type="button"
+          aria-pressed={props.focusOn() ? 'true' : 'false'}
+          aria-label={t('focus.name')}
+          data-tip={props.focusOn() ? t('focus.leave') : t('focus.enter')}
+          onClick={() => props.onFocus()}
+        >
+          <span innerHTML={icons.focus()} />
+          <span>{t('focus.label')}</span>
+        </button>
         <button
           ref={(el) => props.registerTracksBtn(el)}
           class="ts-pill ts-pill--file"

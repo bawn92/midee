@@ -71,6 +71,11 @@ const pl: Messages & Record<PolishPluralKey, string> = {
 
   'customize.aria': 'Ustawienia',
   'customize.title': 'Ustawienia',
+  'focus.label': 'Zbliżenie',
+  'focus.name': 'Zbliżenie na pianino',
+  'focus.enter': 'Podejdź do pianina (F)',
+  'focus.leave': 'Wróć do sali (F)',
+  'focus.sub': 'Bliżej klawiszy, z nutami spadającymi jako proste paski',
   'customize.roomSound': 'Dźwięk sali',
   'customize.roomSound.sub': 'Gwar w klubie, w domu wiatr za oknem',
   'customize.chord': 'Odczyt akordów',

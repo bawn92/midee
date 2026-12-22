@@ -13,6 +13,7 @@ import { FEEDBACK_URL, isNarrowViewport } from './utils'
 // bottom sheet on narrow viewports via shared CSS).
 
 export interface CustomizeMenuCallbacks {
+  onTogglePianoFocus: () => void
   onToggleRoomSound: () => void
   onToggleChord: () => void
   onToggleNoteLabels: () => void
@@ -68,11 +69,13 @@ function TriggerView(props: TriggerProps) {
 }
 
 interface MenuProps {
+  pianoFocusOn: () => boolean
   roomSoundOn: () => boolean
   chordOn: () => boolean
   noteLabelsOn: () => boolean
   isOpen: () => boolean
   isSheet: () => boolean
+  onTogglePianoFocus: () => void
   onToggleRoomSound: () => void
   onToggleChord: () => void
   onToggleNoteLabels: () => void
@@ -111,6 +114,21 @@ function MenuView(props: MenuProps) {
 
       <div class="ts-customize-body">
         <div class="customize-section customize-section--toggle">
+          <button
+            class="customize-toggle"
+            classList={{ 'customize-toggle--on': props.pianoFocusOn() }}
+            type="button"
+            aria-pressed={props.pianoFocusOn() ? 'true' : 'false'}
+            onClick={() => props.onTogglePianoFocus()}
+          >
+            <span class="customize-toggle-body">
+              <span class="customize-toggle-name">{t('focus.name')}</span>
+              <span class="customize-toggle-sub">{t('focus.sub')}</span>
+            </span>
+            <span class="customize-toggle-switch" aria-hidden="true">
+              <span class="customize-toggle-knob"></span>
+            </span>
+          </button>
           <button
             class="customize-toggle"
             classList={{ 'customize-toggle--on': props.roomSoundOn() }}
@@ -243,6 +261,7 @@ export class CustomizeMenu {
   private triggerWrapper: HTMLDivElement | null = null
   private anchorFrame = 0
 
+  private readonly setPianoFocusOn: (v: boolean) => void
   private readonly setRoomSoundOn: (v: boolean) => void
   private readonly setChordOn: (v: boolean) => void
   private readonly chordOnFn: () => boolean
@@ -284,12 +303,14 @@ export class CustomizeMenu {
     popoverHost: HTMLElement,
     callbacks: CustomizeMenuCallbacks,
   ) {
+    const [pianoFocusOn, setPianoFocusOn] = createSignal(false)
     const [roomSoundOn, setRoomSoundOn] = createSignal(false)
     const [chordOn, setChordOn] = createSignal(false)
     const [noteLabelsOn, setNoteLabelsOn] = createSignal(false)
     const [isOpen, setIsOpen] = createSignal(false)
     const [isSheet, setIsSheet] = createSignal(false)
 
+    this.setPianoFocusOn = setPianoFocusOn
     this.setRoomSoundOn = setRoomSoundOn
     this.chordOnFn = chordOn
     this.setChordOn = setChordOn
@@ -323,11 +344,13 @@ export class CustomizeMenu {
     this.disposeMenu = render(
       () => (
         <MenuView
+          pianoFocusOn={pianoFocusOn}
           roomSoundOn={roomSoundOn}
           chordOn={chordOn}
           noteLabelsOn={noteLabelsOn}
           isOpen={isOpen}
           isSheet={isSheet}
+          onTogglePianoFocus={() => callbacks.onTogglePianoFocus()}
           onToggleRoomSound={() => callbacks.onToggleRoomSound()}
           onToggleChord={() => callbacks.onToggleChord()}
           onToggleNoteLabels={() => callbacks.onToggleNoteLabels()}
@@ -343,6 +366,10 @@ export class CustomizeMenu {
   }
 
   // ── Public state setters (App pushes the active selection in) ──────────
+  setPianoFocus(on: boolean): void {
+    this.setPianoFocusOn(on)
+  }
+
   setRoomSound(on: boolean): void {
     this.setRoomSoundOn(on)
   }

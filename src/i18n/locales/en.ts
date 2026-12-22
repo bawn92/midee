@@ -84,6 +84,11 @@ export const en = {
   // ── Settings popover ──────────────────────────
   'customize.aria': 'Settings',
   'customize.title': 'Settings',
+  'focus.label': 'Focus',
+  'focus.name': 'Piano focus',
+  'focus.enter': 'Move in to the piano (F)',
+  'focus.leave': 'Back to the room (F)',
+  'focus.sub': 'Move in to the keys, with plain falling notes',
   'customize.roomSound': 'Room sound',
   'customize.roomSound.sub': 'Murmur in the club, wind outside at home',
   'customize.chord': 'Chord readout',

@@ -288,6 +288,25 @@ body {
   .ts-customize-chev {
     display: none;
   }
+  /* Name, modes and thumb-sized actions don't fit side by side on a phone, so
+     where there are the most of them the actions take a line of their own. */
+  #top-strip:is([data-mode="play"][data-has-file="true"], [data-mode="live"]) {
+    grid-template-columns: auto minmax(0, 1fr);
+    height: auto;
+    row-gap: 0;
+  }
+  #top-strip:is([data-mode="play"][data-has-file="true"], [data-mode="live"]) .ts-end {
+    grid-column: 1 / -1;
+  }
+  #top-strip:is([data-mode="play"][data-has-file="true"], [data-mode="live"]) .ts-mode-switch {
+    justify-self: end;
+  }
+  #top-strip[data-mode="play"][data-has-file="true"] .ts-status {
+    display: none;
+  }
+  #top-strip[data-mode="learn"]:has(#ts-focus:not(.hidden)) #ts-open {
+    display: none;
+  }
   .ts-mode-seg {
     padding: 0 7px;
   }
@@ -414,6 +433,7 @@ body.coachmark-open #top-strip.strip--dim {
    tier (.ts-compact-export) when the first tier still clips.
    Label span is the SECOND child (`> span + span`); the first holds the icon. */
 #top-strip.ts-compact #ts-open > span + span,
+#top-strip.ts-compact #ts-focus > span + span,
 #top-strip.ts-compact #ts-tracks > span + span,
 #top-strip.ts-compact #ts-learn-this > span + span,
 #top-strip.ts-compact-export #ts-record > span + span,
@@ -422,6 +442,7 @@ body.coachmark-open #top-strip.strip--dim {
   display: none;
 }
 #top-strip.ts-compact #ts-open,
+#top-strip.ts-compact #ts-focus,
 #top-strip.ts-compact #ts-tracks,
 #top-strip.ts-compact #ts-learn-this,
 #top-strip.ts-compact-export #ts-record {
@@ -1910,7 +1931,7 @@ body.coachmark-open #top-strip.strip--dim {
 
 .ts-pill--instrument.ts-pill--loading > span:first-child,
 #top-strip.ts-compact
-  :is(#ts-open, #ts-tracks, #ts-learn-this, #ts-midi, #ts-customize)
+  :is(#ts-open, #ts-focus, #ts-tracks, #ts-learn-this, #ts-midi, #ts-customize)
   > span:first-child,
 #top-strip.ts-compact-export #ts-record > span:first-child {
   display: inline-flex;
@@ -3595,6 +3616,11 @@ body.coachmark-open #top-strip.strip--dim {
   #kbd-resizer {
     display: none;
   }
+}
+
+/* Up close the keys are sized to their own width, so there is no seam to drag. */
+[data-piano-focus] #kbd-resizer {
+  display: none;
 }
 
 body.is-touch #kbd-resizer,

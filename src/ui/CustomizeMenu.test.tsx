@@ -9,6 +9,7 @@ describe('Settings panel lifecycle', () => {
   let panelHost: HTMLDivElement
   let frames: Map<number, FrameRequestCallback>
   let nextFrame: number
+  const onTogglePianoFocus = vi.fn()
   const onToggleRoomSound = vi.fn()
 
   beforeEach(() => {
@@ -35,6 +36,7 @@ describe('Settings panel lifecycle', () => {
     panelHost = document.createElement('div')
     document.body.append(triggerHost, panelHost)
     menu = new CustomizeMenu(triggerHost, panelHost, {
+      onTogglePianoFocus,
       onToggleRoomSound,
       onToggleChord: vi.fn(),
       onToggleNoteLabels: vi.fn(),
@@ -107,14 +109,20 @@ describe('Settings panel lifecycle', () => {
     expect(document.activeElement).toBe(menu.trigger)
   })
 
-  it('reports the room sound switch and shows the state it is given', () => {
+  it.each([
+    ['Piano focus', onTogglePianoFocus, (on: boolean) => menu.setPianoFocus(on)],
+    ['Room sound', onToggleRoomSound, (on: boolean) => menu.setRoomSound(on)],
+  ])('reports the %s switch and shows the state it is given', (name, onToggle, set) => {
     menu.trigger.click()
-    const toggle = () => panel().querySelector<HTMLElement>('.customize-toggle')!
+    const toggle = () =>
+      [...panel().querySelectorAll<HTMLElement>('.customize-toggle')].find((b) =>
+        b.textContent?.startsWith(name),
+      )!
     toggle().click()
-    expect(onToggleRoomSound).toHaveBeenCalledOnce()
-    menu.setRoomSound(true)
+    expect(onToggle).toHaveBeenCalledOnce()
+    set(true)
     expect(toggle().getAttribute('aria-pressed')).toBe('true')
-    menu.setRoomSound(false)
+    set(false)
     expect(toggle().getAttribute('aria-pressed')).toBe('false')
   })
 

@@ -70,6 +70,11 @@ const fr: Messages = {
   // ── Settings popover ──────────────────────────
   'customize.aria': 'Réglages',
   'customize.title': 'Réglages',
+  'focus.label': 'Focus',
+  'focus.name': 'Focus piano',
+  'focus.enter': 'Se rapprocher du piano (F)',
+  'focus.leave': 'Revenir dans la salle (F)',
+  'focus.sub': 'Au plus près des touches, avec des notes qui tombent en barres simples',
   'customize.roomSound': 'Son de la salle',
   'customize.roomSound.sub': 'Murmures au club, vent dehors à la maison',
   'customize.chord': 'Affichage des accords',

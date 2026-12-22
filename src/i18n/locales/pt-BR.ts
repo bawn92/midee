@@ -66,6 +66,11 @@ const ptBR: Messages = {
   // ── Settings popover ──────────────────────────
   'customize.aria': 'Ajustes',
   'customize.title': 'Ajustes',
+  'focus.label': 'Foco',
+  'focus.name': 'Foco no piano',
+  'focus.enter': 'Chegar perto do piano (F)',
+  'focus.leave': 'Voltar à sala (F)',
+  'focus.sub': 'Mais perto das teclas, com notas caindo em barras simples',
   'customize.roomSound': 'Som do ambiente',
   'customize.roomSound.sub': 'Murmúrio no clube, vento lá fora em casa',
   'customize.chord': 'Leitura de acordes',
