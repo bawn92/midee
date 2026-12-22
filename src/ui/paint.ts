@@ -19,6 +19,8 @@ export interface PaintPrefs {
   noteFingerNumbers: boolean
   noteHandShapes: boolean
   noteLandingBloom: boolean
+  // Hands above the keyboard, and the finger number on each incoming block.
+  fingerGuide: boolean
 }
 
 export const WOOD: Record<WoodId, { light: number; dark: number }> = {
@@ -40,6 +42,7 @@ const DEFAULTS: PaintPrefs = {
   noteFingerNumbers: true,
   noteHandShapes: true,
   noteLandingBloom: true,
+  fingerGuide: true,
 }
 
 export function parsePaintPrefs(raw: string | null): PaintPrefs {
@@ -56,6 +59,7 @@ export function parsePaintPrefs(raw: string | null): PaintPrefs {
       noteFingerNumbers: parsed.noteFingerNumbers !== false,
       noteHandShapes: parsed.noteHandShapes !== false,
       noteLandingBloom: parsed.noteLandingBloom !== false,
+      fingerGuide: parsed.fingerGuide !== false,
     }
   } catch {
     return { ...DEFAULTS }
@@ -88,6 +92,7 @@ export function applyPaintDataset(prefs: PaintPrefs = current): void {
   root.dataset.noteFingers = prefs.noteFingerNumbers ? 'on' : 'off'
   root.dataset.noteHands = prefs.noteHandShapes ? 'on' : 'off'
   root.dataset.noteBloom = prefs.noteLandingBloom ? 'on' : 'off'
+  root.dataset.fingerGuide = prefs.fingerGuide ? 'on' : 'off'
 }
 
 export function setPaintPrefs(patch: Partial<PaintPrefs>): PaintPrefs {

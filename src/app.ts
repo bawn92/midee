@@ -142,6 +142,7 @@ import { DropZone } from './ui/DropZone'
 // the type imports for signatures.
 import type { ExportSettings } from './ui/ExportModal'
 import { THROUGHPUT_KEY, throughputFrom } from './ui/exportSettings'
+import { FingerGuide } from './ui/FingerGuide'
 import { InstrumentMenu } from './ui/InstrumentMenu'
 import { KeyboardRangeBand, KeyboardRangeControl } from './ui/KeyboardRangeControl'
 import { KeyboardResizer } from './ui/KeyboardResizer'
@@ -641,6 +642,11 @@ export class App {
       pitchAt: (clientX) => this.renderer.pitchFromClientX(clientX),
     })
     this.pianoMGuide = new PianoMGuide(overlay, this.store, this.midiInput, this.keyLights)
+    new FingerGuide(overlay, this.clock, () => ({
+      midi: this.currentPiece(),
+      theme: THEMES[this.themeIndex] ?? THEMES[0]!,
+      keyboardHeight: this.renderer.currentKeyboardHeight,
+    }))
     this.songGuide = new SongGuideController(overlay, this.store, this.clock, this.synth, (pitch) =>
       this.renderer.keyClientBox(pitch),
     )
@@ -1544,14 +1550,16 @@ export class App {
   // now — the current mode's piece at `time`, and the player's own pedal —
   // and pushes it only when it changed. Cheap enough for every clock tick:
   // one binary search over the piece's holds.
-  private syncPedalIndicator(time = this.clock.currentTime): void {
+  private currentPiece(): MidiFile | null {
     const mode = this.store.state.mode
-    const piece =
-      mode === 'play'
-        ? this.store.state.loadedMidi
-        : mode === 'learn'
-          ? (this.learnControllerHandle.peek()?.learnState.state.loadedMidi ?? null)
-          : null
+    if (mode === 'play') return this.store.state.loadedMidi
+    if (mode === 'learn')
+      return this.learnControllerHandle.peek()?.learnState.state.loadedMidi ?? null
+    return null
+  }
+
+  private syncPedalIndicator(time = this.clock.currentTime): void {
+    const piece = this.currentPiece()
     const next = pedalIndicatorState({
       pieceHolds: piece?.pedal,
       time,

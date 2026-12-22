@@ -1,10 +1,11 @@
 import { Container, Graphics, type Renderer, Text } from 'pixi.js'
 import { GlowFilter } from 'pixi-filters'
-import { fingerKey, planFingering } from '../core/fingering'
+import { fingerKey } from '../core/fingering'
 import { getHandPractice } from '../core/handPractice'
 import { getKeyboardRange, type KeyboardRangePrefs, placedPitch } from '../core/keyboardRange'
 import { noteHandOf, noteMatchesHandOf } from '../core/midi/hands'
 import { isBlackKey, MIDI_MAX, MIDI_MIN, type MidiNote, type MidiTrack } from '../core/midi/types'
+import { guideForMidi } from '../songGuide'
 import { paintPrefs } from '../ui/paint'
 import {
   ACTIVE_NOTE_ALPHA,
@@ -14,6 +15,14 @@ import {
   glowSettings,
 } from './bakedGlow'
 import { createNoteMaterial } from './createNoteMaterial'
+import { fingeringPlan } from './fingerGuide'
+import {
+  type HighwayNote,
+  highwayChromeInset,
+  highwayFrame,
+  highwayNoteBox,
+  paintHighwayNotes,
+} from './highwayNotes'
 import { KBD } from './keyboardMetrics'
 import type { NoteMaterial, NoteMaterialId } from './NoteMaterial'
 import { NoteLabelLayer } from './noteLabels'
@@ -62,6 +71,9 @@ export class NoteRenderer {
   private foldRaised = false
   private landing = new Graphics()
   private badgeGraphics = new Graphics()
+  private highway = new Graphics()
+  private highwayPool: HighwayNote[] = []
+  private highwayUsed = 0
   private bpm = 120
 
   // `renderer` is only used by the baked glow to render its halo textures.
@@ -95,11 +107,14 @@ export class NoteRenderer {
     this.foldGraphics.label = 'note-fold'
     this.landing.label = 'note-landing'
     this.badgeGraphics.label = 'note-badges'
+    this.highway.label = 'highway-notes'
+    this.highway.visible = false
     this.container.addChild(this.glowContainer)
     this.container.addChild(this.landing)
     this.container.addChild(this.foldGraphics)
     this.container.addChild(this.badgeGraphics)
     this.container.addChild(this.labels.container)
+    this.container.addChild(this.highway)
     this.updateTheme(theme)
   }
 
@@ -165,6 +180,16 @@ export class NoteRenderer {
     this.foldGraphics.clear()
     this.landing.clear()
     this.badgeGraphics.clear()
+    if (this.theme.id === 'highway') {
+      baked?.end(null)
+      this.ensureFingers(tracks, getKeyboardRange())
+      this.paintHighway(tracks, currentTime, viewport, visibleTrackIds, practiceFocusTrackIds)
+      return
+    }
+    if (this.highway.visible) {
+      this.highway.clear()
+      this.highway.visible = false
+    }
     if (
       this.material &&
       (this.clipWidth !== viewport.config.canvasWidth || this.clipHeight !== nowLineY)
@@ -351,6 +376,133 @@ export class NoteRenderer {
     }
   }
 
+  // Short coloured blocks on a perspective lane. Track graphics stay empty so
+  // a theme swap cannot leave Golden Hour bars underneath.
+  private paintHighway(
+    tracks: MidiTrack[],
+    currentTime: number,
+    viewport: Viewport,
+    visibleTrackIds: Set<string>,
+    practiceFocusTrackIds: ReadonlySet<string> | null,
+  ): void {
+    for (const g of this.trackGraphics.values()) g.clear()
+    for (const label of this.fingerLabels) label.visible = false
+    this.labels.clear()
+    this.material?.clear()
+    this.glowContainer.visible = false
+    this.highway.visible = true
+    this.highwayUsed = 0
+    const rangePrefs = getKeyboardRange()
+    const practiceHand = getHandPractice().hand
+    const lookahead = viewport.lookaheadSeconds
+    const visStart = currentTime - viewport.trailSeconds - 0.5
+    const visEnd = currentTime + lookahead + 0.5
+    for (const track of tracks) {
+      if (!visibleTrackIds.has(track.id)) continue
+      const practiceInactive =
+        practiceFocusTrackIds !== null && !practiceFocusTrackIds.has(track.id)
+      const [lo, hi] = visibleNoteRange(track.notes, visStart, visEnd)
+      for (let ni = lo; ni < hi; ni++) {
+        const note = track.notes[ni]!
+        const timeDelta = note.time - currentTime
+        const sustaining = timeDelta <= 0 && timeDelta + note.duration > 0
+        if (!sustaining && (timeDelta < 0 || timeDelta > lookahead)) continue
+        const placement = track.isDrum ? null : placedPitch(note.pitch, rangePrefs)
+        const drawPitch = placement?.pitch ?? note.pitch
+        if (!viewport.hasKey(drawPitch)) continue
+        const handDim =
+          !track.isDrum &&
+          practiceHand !== 'both' &&
+          !noteMatchesHandOf(track, note.pitch, practiceHand)
+        const dimmed = practiceInactive || handDim
+        let slot = this.highwayPool[this.highwayUsed]
+        if (!slot) {
+          slot = {
+            pitch: drawPitch,
+            timeDelta,
+            duration: note.duration,
+            keyX: 0,
+            keyW: 0,
+            alpha: 1,
+          }
+          this.highwayPool.push(slot)
+        }
+        slot.pitch = drawPitch
+        slot.timeDelta = timeDelta
+        slot.duration = note.duration
+        slot.keyX = viewport.pitchToX(drawPitch)
+        slot.keyW = Math.max(viewport.pitchWidth(drawPitch), 2)
+        slot.alpha = dimmed ? 0.35 : 1
+        const hand = noteHandOf(track, note.pitch)
+        slot.finger = paintPrefs().fingerGuide
+          ? this.fingerPlan.get(fingerKey(hand, note))
+          : undefined
+        this.highwayUsed++
+      }
+    }
+    let nearLeft = viewport.config.canvasWidth
+    let nearRight = 0
+    for (const pos of viewport.getAllKeyPositions().values()) {
+      if (pos.x < nearLeft) nearLeft = pos.x
+      if (pos.x + pos.width > nearRight) nearRight = pos.x + pos.width
+    }
+    if (!(nearRight > nearLeft)) {
+      nearLeft = 0
+      nearRight = viewport.config.canvasWidth
+    }
+    paintHighwayNotes(
+      this.highway,
+      this.highwayPool,
+      viewport.rollHeight,
+      lookahead,
+      highwayFrame(
+        viewport.config.canvasWidth,
+        nearLeft,
+        nearRight,
+        highwayChromeInset(),
+        viewport.rollHeight,
+      ),
+      this.highwayUsed,
+    )
+    if (paintPrefs().fingerGuide) {
+      const frame = highwayFrame(
+        viewport.config.canvasWidth,
+        nearLeft,
+        nearRight,
+        highwayChromeInset(),
+        viewport.rollHeight,
+      )
+      for (let i = 0; i < this.highwayUsed; i++) {
+        const slot = this.highwayPool[i]!
+        if (!slot.finger || slot.alpha < 0.2) continue
+        const box = highwayNoteBox(slot, viewport.rollHeight, lookahead, frame)
+        if (box.h < 10) continue
+        let label = this.fingerLabels[this.fingerUsed]
+        if (!label) {
+          label = new Text({
+            text: '',
+            style: {
+              fontFamily: 'Figtree, system-ui, sans-serif',
+              fontWeight: '800',
+              fill: 0x1a1430,
+            },
+          })
+          label.anchor.set(0.5, 0.5)
+          this.container.addChild(label)
+          this.fingerLabels.push(label)
+        }
+        label.visible = true
+        label.text = String(slot.finger)
+        label.style.fontSize = Math.max(10, Math.min(14, box.h * 0.55))
+        label.style.fill = 0x1a1430
+        label.alpha = slot.alpha
+        label.x = box.x + box.w / 2
+        label.y = box.y + box.h / 2
+        this.fingerUsed++
+      }
+    }
+  }
+
   private claimSceneInput(
     note: MidiNote,
     drawPitch: number,
@@ -472,7 +624,11 @@ export class NoteRenderer {
     const stamp = `${range.start}:${range.size}:${range.fitToRange}:${tracks.map((track) => `${track.id}:${track.notes.length}`).join(',')}`
     if (stamp === this.fingerStamp) return
     this.fingerStamp = stamp
-    this.fingerPlan = planFingering(tracks, range)
+    const duration = Math.max(
+      0,
+      ...tracks.flatMap((track) => track.notes.map((note) => note.time + note.duration)),
+    )
+    this.fingerPlan = fingeringPlan(tracks, range, guideForMidi({ duration, tracks: [...tracks] }))
   }
 
   // Finger numbers sit inside the note, pinned to its lower edge, at least 12px.
@@ -490,7 +646,7 @@ export class NoteRenderer {
     if (h < 8 || alpha < 0.2) return
     const which = hand === 'lh' ? 'left' : 'right'
     const finger = this.fingerPlan.get(fingerKey(which, note))
-    if (!finger) return
+    if (!finger || !paintPrefs().fingerGuide) return
     const size = Math.max(14, badgeDiameter(w))
     const cx = x + w / 2
     // Pinned to the bottom edge. A short note lets the badge rise rather than
@@ -638,6 +794,8 @@ export class NoteRenderer {
     this.foldGraphics.clear()
     this.landing.clear()
     this.badgeGraphics.clear()
+    this.highway.clear()
+    this.highway.visible = false
     this.glowContainer.visible = false
     this.labels.clear()
     this.material?.clear()
