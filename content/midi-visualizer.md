@@ -1,8 +1,8 @@
 ---
 title: Free Online MIDI Visualizer: No Upload, MP4 Export (2026)
-description: Visualize any .mid file as falling notes on an 88-key piano, in your browser. Free, no upload, no account. Five themes, 13 instruments, MP4 export.
+description: Visualize any .mid file as falling notes on an 88-key piano, in your browser. Free, no upload, no account. A painted jazz club, 13 instruments, MP4 export.
 path: /midi-visualizer/
-ogDescription: Falling notes on an 88-key piano, five themes, 13 instruments, MP4 export. Free, in your browser, nothing uploaded.
+ogDescription: Falling notes on an 88-key piano, a painted jazz club, 13 instruments, MP4 export. Free, in your browser, nothing uploaded.
 type: page
 modified: 2026-09-05
 ---
@@ -24,7 +24,7 @@ The most common style is the falling-notes piano roll made familiar by Synthesia
 1. Open [midee](/) in any current browser. Chrome, Edge, Firefox, and Safari all work, on desktop and mobile.
 2. Drag a `.mid` or `.midi` file onto the page, or click to browse.
 3. Press play. Notes fall onto the keyboard in sync with the audio.
-4. Pick a theme, an instrument, and a particle style from the toolbar.
+4. Pick an instrument from the toolbar.
 5. Hide or mute tracks in the track panel to focus on one part.
 6. Export from the top-right when you want a file: MP4 video, MP3 or WAV audio, or the MIDI itself.
 
@@ -40,7 +40,7 @@ The most common style is the falling-notes piano roll made familiar by Synthesia
 
 **Tempo.** Tempo changes inside the file are followed exactly. A ritardando in the MIDI is a ritardando on screen.
 
-**Themes and particles.** Five themes, Dark, Midnight, Neon, Sunset, and Ocean, set the palette. Particle styles such as sparks, sparkle, and embers fire off the keys as notes land, or can be switched off for a cleaner look.
+**The room.** Files play in a painted jazz club, seen from the piano bench. Notes come down as beams of stage light and lift a little dust where they land, while the table lamps flicker behind them. Playing live moves you home, to an apartment on a winter night.
 
 **Sound.** Thirteen sampled instruments, from a warm grand piano and an upright to Rhodes, guitar, strings, marimba, bells, and a synth pad. The default piano is multi-sampled, so a MIDI file sounds like a recording rather than a 1990s sound card.
 

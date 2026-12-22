@@ -8,7 +8,7 @@ modified: 2026-05-07
 
 # Play live with a MIDI keyboard in your browser
 
-[midee](/) lets you play live with a MIDI keyboard in your browser. Connect a USB MIDI controller, open Live mode, and your notes become a real-time piano-roll visualization with sound, glowing keys, particles, recording, and looping.
+[midee](/) lets you play live with a MIDI keyboard in your browser. Connect a USB MIDI controller, open Live mode, and your notes become a real-time piano-roll visualization with sound, a warm room to play in, recording, and looping.
 
 You do not need a DAW just to jam, sketch a phrase, or make something beautiful happen on screen.
 

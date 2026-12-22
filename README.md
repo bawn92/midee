@@ -1,7 +1,7 @@
 # midee
 
 **A beautiful, browser-native MIDI studio.** Drop a `.mid` and it plays on a full
-88-key piano with cascading notes, glowing keys, and particle bursts. Plug in a
+88-key piano in a painted jazz cellar, each note a beam of stage light. Plug in a
 MIDI controller - or just use your laptop keyboard - to play along, loop
 phrases, learn songs, and bounce takes out as a 1080p MP4.
 
@@ -16,9 +16,10 @@ no watermark.
 
 **Visualizer**
 
-- 88-key piano with multi-track playback, per-track color, and live note glow.
-- Liquid Glass and Opal material themes with coordinated particles, plus five
-  classic palettes (Dark, Midnight, Neon, Sunset, Ocean).
+- 88-key piano with multi-track playback and per-track color.
+- Two painted rooms, seen from the piano bench. Files play in a downtown jazz
+  club; playing live and practising happen at home on a winter night. The light
+  moves, snow falls past the window, and each room has its own quiet ambience.
 - Resizable keyboard, pinnable HUD, chord readout overlay.
 
 **Live performance**
@@ -95,8 +96,8 @@ Firefox 130+.
 | `S D G H J` · `2 3 5 6 7` | Black keys               |
 | `←` / `→`                 | Octave down / up         |
 
-Drop a `.mid` anywhere on the window to load it. Click the customize button in
-the HUD to switch theme, particles, or chord readout.
+Drop a `.mid` anywhere on the window to load it. **Settings** in
+the top bar has the chord readout, note names, and room sound.
 
 ---
 
@@ -108,7 +109,7 @@ about the DOM; nothing in `renderer/` knows about audio.
 ```
 core/      pure logic (MIDI types, clock, chord/practice engines)
 audio/     Tone.js + sampled instruments + offline render
-renderer/  PixiJS scene, particles, beat grid, keyboard
+renderer/  PixiJS scene: the painted rooms, note light, dust, keyboard
 midi/      Web MIDI input, loop engine, session recorder
 ui/        vanilla TS + CSS shell (controls, modals, menus)
 export/    WebCodecs encoder + Mediabunny (MP4 mux)
@@ -116,10 +117,10 @@ i18n/      string tables (en bundled, others lazy-loaded)
 store/     tiny Signal<T> reactive primitive
 ```
 
-**Rendering** - [PixiJS 8](https://pixijs.com/) on WebGL/WebGPU. One
-`Graphics` per track so same-color notes batch into a single draw call; the
-glow filter is applied only to the active-notes container so per-frame cost
-stays flat as the song grows.
+**Rendering** - [PixiJS 8](https://pixijs.com/) on WebGL/WebGPU. Notes
+are additive sprites sharing one small beam texture, so they batch into a few
+draw calls. The rooms are single paintings with their lights, haze and snow
+animated on top from accumulated frame time, so an export repeats exactly.
 
 **MIDI parse** - [@tonejs/midi](https://github.com/Tonejs/Midi), normalized
 through a local type layer so nothing downstream depends on it directly.
@@ -130,6 +131,11 @@ time, so export is deterministic and matches live playback bit-for-bit.
 
 **Tooling** - Vite, TypeScript (strict, `noUncheckedIndexedAccess`), Biome
 for lint/format, Vitest for unit tests.
+
+**Rooms** - the paintings, objects and sound loops are in `src/assets/rooms/`.
+The club murmur is "Restaurant ambience" by stephan (public domain,
+[Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Restaurant_ambience.ogg));
+the winter wind is synthesised. `scripts/build-ambience.py` rebuilds both.
 
 ---
 

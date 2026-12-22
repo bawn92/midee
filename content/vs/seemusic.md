@@ -28,7 +28,7 @@ SeeMusic is one of the best-known MIDI visualizers among music educators and ser
 | Live MIDI controller input | Yes | Yes |
 | Loop station with bar-snapped layering | No | **Yes** |
 | Session recording / `.mid` bounce | Limited | Yes |
-| Visual themes | Yes, extensive | Yes, five themes + particle styles |
+| Visual themes | Yes, extensive | No, two painted rooms |
 | Runs on Linux / Chromebook | No | Yes |
 | Your files leave your device? | Depends on tier | No - fully client-side |
 
@@ -54,7 +54,7 @@ midee is the browser-first, design-forward, open-source option for everyone who 
 - **Fully client-side.** Your MIDI file and the rendered video never leave your browser.
 - **Vertical export out of the box.** TikTok/Reels 9:16, square 1:1, 1080p, 720p, or native aspect ratio - all free, all built-in.
 - **Loop station + live play.** Jam with a MIDI controller, loop a phrase bar-snapped to the metronome, layer takes, record sessions. This is the one category where midee does something SeeMusic doesn't.
-- **Open source.** The [source is on GitHub](https://github.com/aayushdutt/midee). Fork it, submit themes and particle styles, audit the code.
+- **Open source.** The [source is on GitHub](https://github.com/aayushdutt/midee). Fork it, change it, audit the code.
 
 ## When to pick which
 

@@ -11,30 +11,25 @@
 // Returns:
 //   { fontFaces: '<style>…@font-face{…}…</style>',
 //     fontPreload: '<link rel="preload" as="font" …>' }
-// Both strings are HTML-ready; the body font (Inter 400) is preloaded so its
+// Both strings are HTML-ready; the body font (Public Sans 400) is preloaded so its
 // fetch parallelises with HTML parse rather than waiting for the inline
 // <style> to be parsed.
 
 import { readdirSync } from 'node:fs'
 
 const FAMILY_NAME = {
-  inter: 'Inter',
-  'instrument-serif': 'Instrument Serif',
-  'jetbrains-mono': 'JetBrains Mono',
+  'public-sans': 'Public Sans',
+  'sorts-mill-goudy': 'Sorts Mill Goudy',
 }
 
 // Mirror src/main.tsx's @fontsource import set. If you add a weight there,
 // add it here so the blog renders with the same typography.
 const WEIGHTS = [
-  ['inter', 400, 'normal'],
-  ['inter', 500, 'normal'],
-  ['inter', 600, 'normal'],
-  ['inter', 700, 'normal'],
-  ['instrument-serif', 400, 'normal'],
-  ['instrument-serif', 400, 'italic'],
-  ['jetbrains-mono', 400, 'normal'],
-  ['jetbrains-mono', 500, 'normal'],
-  ['jetbrains-mono', 600, 'normal'],
+  ['public-sans', 400, 'normal'],
+  ['public-sans', 500, 'normal'],
+  ['public-sans', 600, 'normal'],
+  ['sorts-mill-goudy', 400, 'normal'],
+  ['sorts-mill-goudy', 400, 'italic'],
 ]
 
 export function renderFontTags(distAssetsDir) {
@@ -70,9 +65,9 @@ export function renderFontTags(distAssetsDir) {
     )
   }).join('')
 
-  const inter400 = woff2.get('inter-400-normal')
-  const fontPreload = inter400
-    ? `<link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/${inter400}" />`
+  const body400 = woff2.get('public-sans-400-normal')
+  const fontPreload = body400
+    ? `<link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/${body400}" />`
     : ''
 
   return {

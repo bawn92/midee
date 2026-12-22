@@ -21,7 +21,7 @@ It is deliberately small. There are a handful of settings, no account, and no mo
 
 ## What midee is
 
-[midee](/) is an open-source browser app that started as a MIDI visualizer and grew into a player, a practice tool, and a live-performance surface. The visualizer side gives you five themes, thirteen sampled instruments, particle styles, per-track colours with mute and hide, transpose, speed, and export to MP4, MP3, WAV, or MIDI. Beyond that, Learn mode turns any file into wait-mode practice with a connected keyboard, and Live mode visualizes a MIDI keyboard in real time with a loop station.
+[midee](/) is an open-source browser app that started as a MIDI visualizer and grew into a player, a practice tool, and a live-performance surface. The visualizer side gives you a painted jazz club, thirteen sampled instruments, per-track colours with mute and hide, transpose, speed, and export to MP4, MP3, WAV, or MIDI. Beyond that, Learn mode turns any file into wait-mode practice with a connected keyboard, and Live mode visualizes a MIDI keyboard in real time with a loop station.
 
 ## Quick comparison
 
@@ -31,7 +31,7 @@ It is deliberately small. There are a handful of settings, no account, and no mo
 | Runs in | Browser | Browser |
 | Files uploaded | No | No |
 | Falling notes over a keyboard | Yes | Yes |
-| Visual options | Width, height, background colour, opacity, active-key colour, particles on or off | Five themes, particle styles, track colours, note glow |
+| Visual options | Width, height, background colour, opacity, active-key colour, particles on or off | A painted room, track colours |
 | Sound | Yes, with an instrument picker | Thirteen sampled instruments, sustain pedal honoured |
 | Per-track control | Select which instruments play, export MIDI for the selection | Hide, mute, or isolate any track |
 | Playback speed | Yes | Yes |
@@ -57,7 +57,7 @@ It is deliberately small. There are a handful of settings, no account, and no mo
 
 **Sound quality and instrument choice.** midee renders through multi-sampled instruments, so a piano MIDI comes out sounding like a recorded piano, and you can switch to Rhodes, strings, guitar, marimba, and others. Sustain pedal events are followed, which is most of the difference between a performance and a sequence of notes.
 
-**Control over the look.** Themes change the whole palette in one click, particles come in several styles, and each track has its own colour so a two-hand arrangement reads as two hands.
+**The look.** Files play in a painted jazz club with moving light, and each track has its own colour so a two-hand arrangement reads as two hands.
 
 **More than a video.** Audio-only MP3 and WAV export, transposition, section looping in Learn mode, and the MIDI download cover the things people usually want to do next with the same file.
 
