@@ -2,24 +2,19 @@ import type { Messages } from './en'
 
 const ptBR: Messages = {
   // ── Home / dropzone ─────────────────────────────────────────
-  'home.kicker': 'midee · visualizador MIDI',
-  'home.title.html': 'Toque <em>notas</em>,<br/>veja-as florescer.',
-  'home.subtitle':
-    'Abra um arquivo MIDI para visualizá-lo, ou toque ao vivo com seu teclado, mouse ou um controlador MIDI.',
+  'home.setlist.title': 'Hoje à noite ao piano',
+  'home.setlist.sub': 'Escolha uma peça e veja-a tocar, ou traga seu próprio arquivo MIDI.',
+  'home.setlist.own': 'Abrir seu arquivo MIDI',
+  'home.key.note': 'Em casa, só você',
+  'home.sound.on': 'Som do ambiente: ligado',
+  'home.sound.off': 'Som do ambiente: desligado',
   'home.cta.openMidi': 'Abrir MIDI',
   'home.cta.playLive': 'Tocar ao vivo',
   'home.cta.learn.title': 'Praticar e aprender',
-  'home.cta.learn.sub': 'Exercícios guiados · peças para praticar',
-  'home.cta.learn.badge': 'Novo',
-  'home.samples.label': 'ou explore um exemplo',
-  'home.recents.label': 'retome de onde parou, ou explore um exemplo',
-  'home.recentsOnly.label': 'retome de onde parou',
   'card.recent.tag': 'Recente',
-  'card.recent.sub': 'Seu arquivo · {duration}',
   'card.recent.forget': 'Remover {name} dos recentes',
   'home.dropHint.html':
     'Solte um <code>.mid</code> em qualquer lugar · toque com <kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>…',
-  'home.midi.lookingFor': 'Procurando MIDI…',
   'home.midi.ready': 'Dispositivo MIDI pronto',
   'home.midi.blocked': 'Ative o MIDI na barra superior',
   'home.midi.unavailable': 'Web MIDI indisponível neste navegador',
@@ -68,12 +63,11 @@ const ptBR: Messages = {
   'topStrip.midi.blockedPill': 'Ativar MIDI',
   'topStrip.midi.pillFallback': 'MIDI',
 
-  // ── Appearance / customize popover ──────────────────────────
-  'customize.aria': 'Aparência',
-  'customize.title': 'Aparência',
-  'customize.theme': 'Tema',
-  'customize.new': 'Novo',
-  'customize.particles': 'Partículas',
+  // ── Settings popover ──────────────────────────
+  'customize.aria': 'Ajustes',
+  'customize.title': 'Ajustes',
+  'customize.roomSound': 'Som do ambiente',
+  'customize.roomSound.sub': 'Murmúrio no clube, vento lá fora em casa',
   'customize.chord': 'Leitura de acordes',
   'customize.chord.sub': 'Nomeia o que está soando · modo ao vivo',
   'customize.noteLabels': 'Nomes das notas',
@@ -249,10 +243,8 @@ const ptBR: Messages = {
   'doc.title.learn': 'midee · aprender',
 
   // ── Learn hub ───────────────────────────────────────────────
-  'learn.hub.recommended': 'Recomendado',
   'learn.hub.uploadMidi': 'Enviar um MIDI',
   'learn.hub.startWith': 'Começar · {name}',
-  'learn.hub.explore': 'Explorar',
   'learn.hub.comingSoon': 'Em breve',
 
   'learn.category.playAlong': 'Tocar junto',
@@ -480,7 +472,7 @@ const ptBR: Messages = {
   'toast.recording.empty': 'Nada gravado - toque algumas notas com o Gravar ativo.',
   'toast.updated': 'Atualizado para a versão mais recente',
 
-  'onboarding.localeDetected': 'Mostrando em {language} · troque em Aparência',
+  'onboarding.localeDetected': 'Mostrando em {language} · troque em Ajustes',
 }
 
 export default ptBR

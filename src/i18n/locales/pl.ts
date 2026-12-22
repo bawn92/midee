@@ -9,24 +9,19 @@ import type { Messages } from './en'
 type PolishPluralKey = `tracks.notes.${'few' | 'many'}` | `postSession.stats.${'few' | 'many'}`
 
 const pl: Messages & Record<PolishPluralKey, string> = {
-  'home.kicker': 'midee · wizualizator MIDI',
-  'home.title.html': 'Graj <em>nuty</em>,<br/>patrz, jak rozkwitają.',
-  'home.subtitle':
-    'Otwórz plik MIDI, aby go zwizualizować, albo graj na żywo klawiaturą, myszą lub kontrolerem MIDI.',
+  'home.setlist.title': 'Dziś wieczorem na fortepianie',
+  'home.setlist.sub': 'Wybierz utwór i popatrz na jego wykonanie albo przynieś własny plik MIDI.',
+  'home.setlist.own': 'Otwórz własny plik MIDI',
+  'home.key.note': 'W domu, dla siebie',
+  'home.sound.on': 'Dźwięk sali: wł.',
+  'home.sound.off': 'Dźwięk sali: wył.',
   'home.cta.openMidi': 'Otwórz MIDI',
   'home.cta.playLive': 'Graj na żywo',
   'home.cta.learn.title': 'Ćwicz i ucz się',
-  'home.cta.learn.sub': 'Ćwiczenia z prowadzeniem · utwory do grania razem',
-  'home.cta.learn.badge': 'Nowość',
-  'home.samples.label': 'albo odtwórz jeden z przykładów',
-  'home.recents.label': 'wróć do ostatniego pliku albo odtwórz przykład',
-  'home.recentsOnly.label': 'wróć do ostatniego pliku',
   'card.recent.tag': 'Ostatnie',
-  'card.recent.sub': 'Twój plik · {duration}',
   'card.recent.forget': 'Usuń {name} z ostatnich',
   'home.dropHint.html':
     'Wrzuć <code>.mid</code> gdziekolwiek · zagraj <kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>…',
-  'home.midi.lookingFor': 'Szukam MIDI…',
   'home.midi.ready': 'Urządzenie MIDI gotowe',
   'home.midi.blocked': 'Włącz MIDI na górnym pasku',
   'home.midi.unavailable': 'Web MIDI niedostępne w tej przeglądarce',
@@ -74,11 +69,10 @@ const pl: Messages & Record<PolishPluralKey, string> = {
   'topStrip.midi.blockedPill': 'Włącz MIDI',
   'topStrip.midi.pillFallback': 'MIDI',
 
-  'customize.aria': 'Wygląd',
-  'customize.title': 'Wygląd',
-  'customize.theme': 'Motyw',
-  'customize.new': 'Nowość',
-  'customize.particles': 'Cząstki',
+  'customize.aria': 'Ustawienia',
+  'customize.title': 'Ustawienia',
+  'customize.roomSound': 'Dźwięk sali',
+  'customize.roomSound.sub': 'Gwar w klubie, w domu wiatr za oknem',
   'customize.chord': 'Odczyt akordów',
   'customize.chord.sub': 'Nazywa to, co brzmi · tryb na żywo',
   'customize.noteLabels': 'Nazwy dźwięków',
@@ -245,10 +239,8 @@ const pl: Messages & Record<PolishPluralKey, string> = {
   'doc.title.live': 'midee · na żywo',
   'doc.title.learn': 'midee · nauka',
 
-  'learn.hub.recommended': 'Polecane',
   'learn.hub.uploadMidi': 'Wgraj MIDI',
   'learn.hub.startWith': 'Zacznij · {name}',
-  'learn.hub.explore': 'Odkrywaj',
   'learn.hub.comingSoon': 'Wkrótce',
 
   'learn.category.playAlong': 'Graj razem',
@@ -473,7 +465,7 @@ const pl: Messages & Record<PolishPluralKey, string> = {
   'toast.recording.empty': 'Nic nie nagrano - zagraj kilka nut przy włączonym nagrywaniu.',
   'toast.updated': 'Zaktualizowano do najnowszej wersji',
 
-  'onboarding.localeDetected': 'Język interfejsu: {language} · zmień w sekcji Wygląd',
+  'onboarding.localeDetected': 'Język interfejsu: {language} · zmień w sekcji Ustawienia',
 }
 
 export default pl

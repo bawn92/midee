@@ -1,16 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { PARTICLE_STYLES } from '../renderer/particleStyles'
-import { THEMES } from '../renderer/theme'
 import { CustomizeMenu } from './CustomizeMenu'
 
 vi.mock('../telemetry', () => ({ trackEvent: vi.fn() }))
 
-describe('Appearance panel lifecycle', () => {
+describe('Settings panel lifecycle', () => {
   let menu: CustomizeMenu
   let triggerHost: HTMLDivElement
   let panelHost: HTMLDivElement
   let frames: Map<number, FrameRequestCallback>
   let nextFrame: number
+  const onToggleRoomSound = vi.fn()
 
   beforeEach(() => {
     vi.useFakeTimers()
@@ -35,9 +34,8 @@ describe('Appearance panel lifecycle', () => {
     triggerHost = document.createElement('div')
     panelHost = document.createElement('div')
     document.body.append(triggerHost, panelHost)
-    menu = new CustomizeMenu(triggerHost, panelHost, THEMES, PARTICLE_STYLES, {
-      onSelectTheme: vi.fn(),
-      onSelectParticle: vi.fn(),
+    menu = new CustomizeMenu(triggerHost, panelHost, {
+      onToggleRoomSound,
       onToggleChord: vi.fn(),
       onToggleNoteLabels: vi.fn(),
       onSelectLocale: vi.fn(),
@@ -107,6 +105,17 @@ describe('Appearance panel lifecycle', () => {
     panel().querySelector<HTMLButtonElement>('.panel-close-btn')!.click()
     expect(frames.size).toBe(0)
     expect(document.activeElement).toBe(menu.trigger)
+  })
+
+  it('reports the room sound switch and shows the state it is given', () => {
+    menu.trigger.click()
+    const toggle = () => panel().querySelector<HTMLElement>('.customize-toggle')!
+    toggle().click()
+    expect(onToggleRoomSound).toHaveBeenCalledOnce()
+    menu.setRoomSound(true)
+    expect(toggle().getAttribute('aria-pressed')).toBe('true')
+    menu.setRoomSound(false)
+    expect(toggle().getAttribute('aria-pressed')).toBe('false')
   })
 
   it('disposing immediately after opening leaves no delayed listeners, frame, or wrappers', () => {

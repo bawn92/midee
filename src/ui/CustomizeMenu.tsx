@@ -1,31 +1,25 @@
 import { createSignal, For } from 'solid-js'
 import { render } from 'solid-js/web'
 import { LOCALES, type LocaleCode, locale, t } from '../i18n'
-import type { ParticleStyle, ParticleStyleInfo } from '../renderer/particleStyles'
-import { accentCSS, type Theme } from '../renderer/theme'
 import { trackEvent } from '../telemetry'
 import { icons } from './icons'
 import { FEEDBACK_URL, isNarrowViewport } from './utils'
 
-// Aesthetics popover — collapses theme, particles, and chord overlay (three
-// previously-separate topbar pills) into one trigger. Reduces topbar noise
-// while keeping every option one tap away once opened.
+// Settings popover: the few things worth changing about the room and the
+// score, one tap away. How the rooms look is not one of them.
 //
 // Pattern mirrors InstrumentMenu: a pill trigger anchored in the topbar +
 // a fixed-position popover anchored under it (or rendered as a
 // bottom sheet on narrow viewports via shared CSS).
 
 export interface CustomizeMenuCallbacks {
-  onSelectTheme: (index: number) => void
-  onSelectParticle: (index: number) => void
+  onToggleRoomSound: () => void
   onToggleChord: () => void
   onToggleNoteLabels: () => void
   onSelectLocale: (code: LocaleCode) => void
 }
 
 interface TriggerProps {
-  label: () => string
-  accent: () => string
   isOpen: () => boolean
   onToggle: () => void
   registerEl: (el: HTMLButtonElement) => void
@@ -50,11 +44,10 @@ function TriggerView(props: TriggerProps) {
         class="ts-customize-icon"
         id="ts-customize-icon"
         aria-hidden="true"
-        style={{ color: props.accent() }}
-        innerHTML={icons.palette(16)}
+        innerHTML={icons.sliders(16)}
       />
       <span class="ts-customize-label" id="ts-customize-label">
-        {props.label()}
+        {t('customize.title')}
       </span>
       <svg
         class="ts-customize-chev"
@@ -75,16 +68,12 @@ function TriggerView(props: TriggerProps) {
 }
 
 interface MenuProps {
-  themes: readonly Theme[]
-  particles: readonly ParticleStyleInfo[]
-  themeIndex: () => number
-  particleIndex: () => number
+  roomSoundOn: () => boolean
   chordOn: () => boolean
   noteLabelsOn: () => boolean
   isOpen: () => boolean
   isSheet: () => boolean
-  onSelectTheme: (i: number) => void
-  onSelectParticle: (i: number) => void
+  onToggleRoomSound: () => void
   onToggleChord: () => void
   onToggleNoteLabels: () => void
   onSelectLocale: (code: LocaleCode) => void
@@ -121,111 +110,22 @@ function MenuView(props: MenuProps) {
       </div>
 
       <div class="ts-customize-body">
-        <div class="customize-section">
-          <div class="customize-section-head">
-            <span class="customize-section-label">{t('customize.theme')}</span>
-            <span class="customize-section-value">{props.themes[props.themeIndex()]?.name}</span>
-          </div>
-          <div class="customize-theme-grid">
-            <For each={props.themes}>
-              {(theme, index) => {
-                const isNew = theme.id === 'opal' || theme.id === 'liquid-glass'
-                return (
-                  <button
-                    class="customize-theme-tile"
-                    classList={{
-                      'customize-theme-tile--on': props.themeIndex() === index(),
-                      'customize-theme-tile--material': !!theme.noteMaterial,
-                      'customize-theme-tile--new': isNew,
-                    }}
-                    style={{ '--theme-accent': accentCSS(theme) }}
-                    data-material={theme.noteMaterial}
-                    type="button"
-                    title={theme.name}
-                    aria-label={`${theme.name} theme`}
-                    aria-describedby={isNew ? `new-theme-${theme.id}` : undefined}
-                    aria-pressed={props.themeIndex() === index()}
-                    onClick={() => props.onSelectTheme(index())}
-                  >
-                    <span
-                      class="customize-theme-tile-dot"
-                      aria-hidden="true"
-                      style={{ background: theme.preview ?? accentCSS(theme) }}
-                    />
-                    <span class="customize-theme-tile-label">{theme.name}</span>
-                    {isNew && (
-                      <span class="customize-theme-new" id={`new-theme-${theme.id}`}>
-                        {t('customize.new')}
-                      </span>
-                    )}
-                  </button>
-                )
-              }}
-            </For>
-          </div>
-        </div>
-
-        <div class="customize-section">
-          <div class="customize-section-head">
-            <span class="customize-section-label">{t('customize.particles')}</span>
-            <span class="customize-section-value">
-              {props.particles[props.particleIndex()]?.name}
-            </span>
-          </div>
-          <div class="customize-particle-row">
-            <For each={props.particles}>
-              {(p, i) => (
-                <button
-                  class="customize-particle-chip"
-                  classList={{ 'customize-particle-chip--on': props.particleIndex() === i() }}
-                  type="button"
-                  title={p.name}
-                  aria-label={`${p.name} particles`}
-                  aria-pressed={props.particleIndex() === i()}
-                  onClick={() => props.onSelectParticle(i())}
-                >
-                  <span
-                    class="customize-particle-chip-glyph"
-                    data-style={p.id}
-                    aria-hidden="true"
-                    innerHTML={PARTICLE_GLYPHS[p.id] ?? PARTICLE_GLYPHS['sparks'] ?? ''}
-                  />
-                  <span class="customize-particle-chip-label">{p.name}</span>
-                  <span
-                    class="customize-particle-check"
-                    aria-hidden="true"
-                    innerHTML={icons.check(11)}
-                  />
-                </button>
-              )}
-            </For>
-          </div>
-        </div>
-
-        <div class="customize-section">
-          <div class="customize-section-head">
-            <span class="customize-section-label">{t('customize.language')}</span>
-          </div>
-          <div class="customize-locale-row">
-            <For each={LOCALES}>
-              {(l) => (
-                <button
-                  class="customize-locale-chip"
-                  classList={{ 'customize-locale-chip--on': l.code === locale.value }}
-                  type="button"
-                  data-locale={l.code}
-                  aria-label={l.nativeName}
-                  aria-pressed={l.code === locale.value}
-                  onClick={() => props.onSelectLocale(l.code)}
-                >
-                  <span class="customize-locale-chip-label">{l.nativeName}</span>
-                </button>
-              )}
-            </For>
-          </div>
-        </div>
-
         <div class="customize-section customize-section--toggle">
+          <button
+            class="customize-toggle"
+            classList={{ 'customize-toggle--on': props.roomSoundOn() }}
+            type="button"
+            aria-pressed={props.roomSoundOn() ? 'true' : 'false'}
+            onClick={() => props.onToggleRoomSound()}
+          >
+            <span class="customize-toggle-body">
+              <span class="customize-toggle-name">{t('customize.roomSound')}</span>
+              <span class="customize-toggle-sub">{t('customize.roomSound.sub')}</span>
+            </span>
+            <span class="customize-toggle-switch" aria-hidden="true">
+              <span class="customize-toggle-knob"></span>
+            </span>
+          </button>
           <button
             class="customize-toggle"
             classList={{ 'customize-toggle--on': props.chordOn() }}
@@ -256,6 +156,29 @@ function MenuView(props: MenuProps) {
               <span class="customize-toggle-knob"></span>
             </span>
           </button>
+        </div>
+
+        <div class="customize-section">
+          <div class="customize-section-head">
+            <span class="customize-section-label">{t('customize.language')}</span>
+          </div>
+          <div class="customize-locale-row">
+            <For each={LOCALES}>
+              {(l) => (
+                <button
+                  class="customize-locale-chip"
+                  classList={{ 'customize-locale-chip--on': l.code === locale.value }}
+                  type="button"
+                  data-locale={l.code}
+                  aria-label={l.nativeName}
+                  aria-pressed={l.code === locale.value}
+                  onClick={() => props.onSelectLocale(l.code)}
+                >
+                  <span class="customize-locale-chip-label">{l.nativeName}</span>
+                </button>
+              )}
+            </For>
+          </div>
         </div>
 
         <div class="customize-section customize-section--footer">
@@ -320,17 +243,12 @@ export class CustomizeMenu {
   private triggerWrapper: HTMLDivElement | null = null
   private anchorFrame = 0
 
-  private readonly setThemeIdx: (v: number) => void
-  private readonly themeIdxFn: () => number
-  private readonly setParticleIdx: (v: number) => void
-  private readonly particleIdxFn: () => number
+  private readonly setRoomSoundOn: (v: boolean) => void
   private readonly setChordOn: (v: boolean) => void
   private readonly chordOnFn: () => boolean
   private readonly setNoteLabelsOn: (v: boolean) => void
   private readonly setIsOpen: (v: boolean) => void
   private readonly setIsSheet: (v: boolean) => void
-  private readonly setLabel: (v: string) => void
-  private readonly setAccent: (v: string) => void
 
   private onDocPointer = (e: PointerEvent): void => {
     const target = e.target as Node
@@ -352,7 +270,7 @@ export class CustomizeMenu {
     }
     this.positionUnder()
   }
-  // A theme label or the top strip's responsive/entrance transition can move
+  // The top strip's responsive/entrance transition can move
   // the trigger after the opening click. Follow its actual screen rectangle
   // while open so the panel never covers its own trigger during that motion.
   private followAnchor = (): void => {
@@ -364,30 +282,20 @@ export class CustomizeMenu {
   constructor(
     triggerHost: HTMLElement,
     popoverHost: HTMLElement,
-    private themes: readonly Theme[],
-    particles: readonly ParticleStyleInfo[],
     callbacks: CustomizeMenuCallbacks,
   ) {
-    const [themeIdx, setThemeIdx] = createSignal(0)
-    const [particleIdx, setParticleIdx] = createSignal(0)
+    const [roomSoundOn, setRoomSoundOn] = createSignal(false)
     const [chordOn, setChordOn] = createSignal(false)
     const [noteLabelsOn, setNoteLabelsOn] = createSignal(false)
     const [isOpen, setIsOpen] = createSignal(false)
     const [isSheet, setIsSheet] = createSignal(false)
-    const [label, setLabel] = createSignal(t('customize.theme'))
-    const [accent, setAccent] = createSignal('var(--accent)')
 
-    this.themeIdxFn = themeIdx
-    this.setThemeIdx = setThemeIdx
-    this.particleIdxFn = particleIdx
-    this.setParticleIdx = setParticleIdx
+    this.setRoomSoundOn = setRoomSoundOn
     this.chordOnFn = chordOn
     this.setChordOn = setChordOn
     this.setNoteLabelsOn = setNoteLabelsOn
     this.setIsOpen = setIsOpen
     this.setIsSheet = setIsSheet
-    this.setLabel = setLabel
-    this.setAccent = setAccent
 
     // Trigger: render into its own wrapper so the host gets exactly our pill
     // and nothing else. We capture the button ref so existing callers can
@@ -399,8 +307,6 @@ export class CustomizeMenu {
     this.disposeTrigger = render(
       () => (
         <TriggerView
-          label={label}
-          accent={accent}
           isOpen={isOpen}
           onToggle={() => this.toggle()}
           registerEl={(el) => {
@@ -417,16 +323,12 @@ export class CustomizeMenu {
     this.disposeMenu = render(
       () => (
         <MenuView
-          themes={themes}
-          particles={particles}
-          themeIndex={themeIdx}
-          particleIndex={particleIdx}
+          roomSoundOn={roomSoundOn}
           chordOn={chordOn}
           noteLabelsOn={noteLabelsOn}
           isOpen={isOpen}
           isSheet={isSheet}
-          onSelectTheme={(i) => callbacks.onSelectTheme(i)}
-          onSelectParticle={(i) => callbacks.onSelectParticle(i)}
+          onToggleRoomSound={() => callbacks.onToggleRoomSound()}
           onToggleChord={() => callbacks.onToggleChord()}
           onToggleNoteLabels={() => callbacks.onToggleNoteLabels()}
           onSelectLocale={(code) => callbacks.onSelectLocale(code)}
@@ -441,18 +343,8 @@ export class CustomizeMenu {
   }
 
   // ── Public state setters (App pushes the active selection in) ──────────
-  setTheme(index: number): void {
-    this.setThemeIdx(index)
-    const theme = this.themes[index]
-    if (!theme) return
-    // Tint the palette glyph with the active theme accent — keeps the live
-    // "current theme" signal the old colour swatch carried.
-    this.setAccent(accentCSS(theme))
-    this.setLabel(theme.name)
-  }
-
-  setParticle(index: number): void {
-    this.setParticleIdx(index)
+  setRoomSound(on: boolean): void {
+    this.setRoomSoundOn(on)
   }
 
   setChord(on: boolean): void {
@@ -523,12 +415,6 @@ export class CustomizeMenu {
     }
   }
 
-  getCurrentTheme(): number {
-    return this.themeIdxFn()
-  }
-  getCurrentParticle(): number {
-    return this.particleIdxFn()
-  }
   isChordOn(): boolean {
     return this.chordOnFn()
   }
@@ -544,43 +430,4 @@ export class CustomizeMenu {
     this.menuWrapper?.remove()
     this.menuWrapper = null
   }
-}
-
-// Kept for call sites that still import the ParticleStyle type by name.
-export type { ParticleStyle }
-
-// Lightweight inline SVGs that hint at each particle style's behaviour.
-// All use currentColor so they pick up theme accent on hover / when active.
-const PARTICLE_GLYPHS: Record<string, string> = {
-  mist: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"><path d="M3 8c5-5 9 3 14-1s6-2 4 0M2 13c6-5 10 4 17-1M5 18c5-3 8 2 13-1"/><path d="m4 4 .1 0m17 15 .1 0" opacity=".5"/></svg>`,
-  silk: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"><path d="m4 17 2-5m5 7 2-6m4-2 2-5"/><path d="m8 8 1-3m9 15 1-3m-6-7 1-3" opacity=".45"/></svg>`,
-  gold: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2"><path d="m5 4 10 3 4 10-12 3-4-9zM5 4l7 9 7 4M12 13 7 20"/><path d="m19 2 1 2 2 1-2 1-1 2-1-2-2-1 2-1z" fill="currentColor"/></svg>`,
-  pearl: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.1"><path d="m9 9 4 2-1 5-5-2zm9-5 3 2-2 3-2-2z"/><path d="m4 5 1 1m0 12 1 1m11-3 1 1m-7-14 1 1" stroke-linecap="round" opacity=".55"/></svg>`,
-  liquid: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"><path d="m5 8 1 1m4-5 1 1m6 3 1 1m-6 4 1 1m-9 5 1 1m5 2 1-1m7-4 2-2"/><path d="m6 14 1-1m9 7 1 1m5-11 1 1" opacity=".4"/></svg>`,
-  glass: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="m12 2 2 8 7 2-7 2-2 8-2-8-7-2 7-2z"/><path d="m19 3 .7 2.3L22 6l-2.3.7L19 9l-.7-2.3L16 6l2.3-.7z" opacity=".5"/></svg>`,
-  sparks: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
-    <path d="M12 3v4"/><path d="M12 17v4"/><path d="M3 12h4"/><path d="M17 12h4"/>
-    <path d="M5.6 5.6l2.8 2.8"/><path d="M15.6 15.6l2.8 2.8"/>
-    <path d="M5.6 18.4l2.8-2.8"/><path d="M15.6 8.4l2.8-2.8"/>
-  </svg>`,
-  embers: `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-    <circle cx="8" cy="17" r="1.6"/>
-    <circle cx="13" cy="13" r="2" opacity="0.85"/>
-    <circle cx="17" cy="8" r="1.3" opacity="0.7"/>
-    <circle cx="10" cy="9" r="1" opacity="0.55"/>
-    <circle cx="6" cy="11" r="0.8" opacity="0.45"/>
-  </svg>`,
-  bloom: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
-    <circle cx="12" cy="12" r="3" fill="currentColor"/>
-    <circle cx="12" cy="12" r="6" opacity="0.6"/>
-    <circle cx="12" cy="12" r="9.5" opacity="0.3"/>
-  </svg>`,
-  sparkle: `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-    <path d="M12 4l1 4 4 1-4 1-1 4-1-4-4-1 4-1 1-4z"/>
-    <path d="M19 14l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7.7-2z" opacity="0.7"/>
-  </svg>`,
-  none: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
-    <circle cx="12" cy="12" r="8" opacity="0.5"/>
-    <line x1="6" y1="18" x2="18" y2="6" opacity="0.7"/>
-  </svg>`,
 }

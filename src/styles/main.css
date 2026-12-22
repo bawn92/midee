@@ -10,51 +10,70 @@
    DESIGN TOKENS
 ───────────────────────────────────────── */
 
+/* Both rooms are painted on the canvas; the interface is the woodwork: dark
+   lacquer, cream lettering, thin brass lines. Nothing glows here except the
+   lamps, and those are in the picture. */
 :root {
-  --bg: #06060e;
-  --surface: rgba(11, 13, 24, 0.84);
-  --surface-hi: rgba(10, 12, 22, 0.96);
+  --bg: #120c08;
+  --surface: rgba(30, 19, 13, 0.95);
+  --surface-hi: rgba(35, 23, 15, 0.985);
 
-  --border: rgba(255, 255, 255, 0.07);
-  --border-hi: rgba(255, 255, 255, 0.12);
+  --cream: #f4e4c8;
+  --ink: #21150c;
+  --brass: #c2995a;
 
-  --text: #f4f4fb;
-  --text-muted: #b0b4d4;
-  --text-dim: #6c7298;
+  --border: rgba(214, 176, 118, 0.17);
+  --border-hi: rgba(214, 176, 118, 0.34);
 
-  /* Pre-JS defaults for the accent triplet — match the Sunset theme, which
-     is the current app default. Overwritten by applyTheme() on load; these
-     values only matter for the first paint frame and the favicon. */
-  --accent: #f97316;
-  --accent-soft: rgba(249, 115, 22, 0.16);
-  --accent-glow: rgba(249, 115, 22, 0.3);
+  --text: #f0e2c6;
+  --text-muted: #cdb996;
+  --text-dim: #a18c6d;
 
-  --red: rgba(239, 68, 68, 0.1);
-  --red-border: rgba(239, 68, 68, 0.22);
-  --red-text: #fca5a5;
+  /* First-paint values for the club; app.ts writes the room's own on entry. */
+  --accent: #e0a458;
+  --accent-soft: rgba(224, 164, 88, 0.16);
+  --accent-glow: rgba(224, 164, 88, 0.3);
 
-  --r-sm: 6px;
-  --r-md: 10px;
-  --r-lg: 16px;
-  --r-xl: 22px;
-  --r-pill: 999px;
+  --red: rgba(178, 62, 44, 0.16);
+  --red-border: rgba(196, 84, 62, 0.4);
+  --red-text: #e8a48f;
+
+  --r-sm: 2px;
+  --r-md: 3px;
+  --r-lg: 3px;
+  --r-xl: 4px;
+  --r-pill: 3px;
 
   --keyboard-h: 120px;
   --hud-gap: 28px; /* gap between keyboard top and hud bottom */
 
-  --font: "Inter", system-ui, sans-serif;
-  --font-display: "Instrument Serif", ui-serif, Georgia, serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font: "Public Sans", system-ui, sans-serif;
+  --font-display: "Sorts Mill Goudy", ui-serif, Georgia, serif;
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
+/* At home the lacquer is a little cooler, by the window's light. */
+:root[data-room="winter"] {
+  --bg: #0f0d0e;
+  --surface: rgba(28, 22, 20, 0.95);
+  --surface-hi: rgba(33, 26, 23, 0.985);
+}
+
 html:lang(zh-CN) {
   --font:
-    "Inter", "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
+    "Public Sans", "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
     "Source Han Sans SC", system-ui, sans-serif;
-  --font-display: "Noto Serif SC", "Songti SC", "STSong", "Source Han Serif SC", ui-serif, serif;
+  --font-display:
+    "Sorts Mill Goudy", "Noto Serif SC", "Songti SC", "STSong", "Source Han Serif SC", ui-serif,
+    serif;
+}
+
+html:lang(ja) {
+  --font: "Public Sans", "Hiragino Sans", "Yu Gothic", "Noto Sans JP", system-ui, sans-serif;
+  --font-display:
+    "Sorts Mill Goudy", "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", ui-serif, serif;
 }
 
 html,
@@ -77,6 +96,9 @@ body {
 
 #app {
   position: relative;
+  /* Tooltips on the edge controls reach past the viewport; without this,
+     focusing one scrolls the whole app sideways. */
+  overflow: clip;
   width: 100vw;
   height: 100svh;
   min-height: 100vh;
@@ -131,647 +153,29 @@ body {
   display: none !important;
 }
 
-/* ─────────────────────────────────────────
-   DROP ZONE
-───────────────────────────────────────── */
-
-#dropzone {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 100;
-  opacity: 1;
-  /* Background is click-through — only the card and its controls receive pointer events.
-     This lets users click the piano keys behind the home card to start live mode. */
-  pointer-events: none;
-  transition:
-    opacity 0.45s var(--ease-out),
-    transform 0.45s var(--ease-out);
-  padding: 28px;
-}
-
-#dropzone:not(.dz--hidden) .home-card,
-#dropzone:not(.dz--hidden) .home-primary-btn,
-#dropzone:not(.dz--hidden) .home-secondary-btn,
-#dropzone:not(.dz--hidden) input {
-  pointer-events: auto;
-}
-
-#dropzone.dz--hidden {
-  opacity: 0;
-  pointer-events: none;
-  transform: scale(0.97);
-  /* Children explicitly disabled — prevents the hidden home-card from
-     intercepting clicks to the HUD / canvas underneath. */
-  visibility: hidden;
-  transition:
-    opacity 0.45s var(--ease-out),
-    transform 0.45s var(--ease-out),
-    visibility 0s linear 0.45s;
-}
-
-#dropzone::before {
-  content: "";
-  position: absolute;
-  width: min(86vw, 920px);
-  height: min(86vw, 920px);
-  border-radius: 50%;
-  background:
-    radial-gradient(circle at 35% 35%, var(--accent-soft), transparent 34%),
-    radial-gradient(circle at 70% 60%, rgba(255, 255, 255, 0.04), transparent 42%);
-  pointer-events: none;
-}
-
-.home-card {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 14px;
-  width: min(620px, calc(100vw - 48px));
-  padding: 44px 44px 30px;
-  background:
-    linear-gradient(145deg, rgba(12, 15, 28, 0.94), rgba(7, 8, 18, 0.9)), rgba(6, 6, 14, 0.84);
-  backdrop-filter: blur(34px) saturate(132%);
-  -webkit-backdrop-filter: blur(34px) saturate(132%);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 28px;
-  box-shadow:
-    0 28px 72px rgba(0, 0, 0, 0.68),
-    inset 0 1px 0 rgba(255, 255, 255, 0.05),
-    inset 0 0 48px rgba(255, 255, 255, 0.015);
-  transition:
-    border-color 0.3s,
-    box-shadow 0.3s,
-    transform 0.3s var(--ease-spring);
-}
-
-#dropzone.drag-over .home-card {
-  border-color: var(--accent);
-  box-shadow:
-    0 0 0 1px var(--accent),
-    0 0 80px var(--accent-glow),
-    0 40px 100px rgba(0, 0, 0, 0.7),
-    inset 0 0 48px var(--accent-soft);
-  transform: scale(1.015);
-}
-
-.home-title {
-  font-family: var(--font-display);
-  font-size: clamp(44px, 6vw, 76px);
-  line-height: 0.94;
-  font-weight: 400;
-  color: var(--text);
-  letter-spacing: -0.02em;
-}
-
-.home-title em {
-  font-style: italic;
-  color: var(--accent);
-  font-weight: 400;
-}
-
-.home-kicker {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 10px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: var(--r-pill);
-  color: var(--text-muted);
-  font-size: 10.5px;
-  font-weight: 500;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-
-.home-kicker::before {
-  content: "";
-  display: inline-block;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 0 0 10px var(--accent-glow);
-  animation: pulse-dot 2.4s ease-in-out infinite;
-}
-
-@keyframes pulse-dot {
-  0%,
-  100% {
-    opacity: 0.5;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-
-.home-sub {
-  font-size: 15px;
-  line-height: 1.5;
-  color: var(--text-muted);
-  max-width: 38ch;
-  margin-top: 2px;
-}
-
-.home-footnotes {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  margin-top: 6px;
-}
-
-/* Samples strip on the home card — sits between primary actions and the
-   drop/MIDI footnote. Same cards used by the Open MIDI modal. */
-.home-samples {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 10px;
-  width: 100%;
-}
-
-.home-samples-label {
-  font-size: 10.5px;
-  font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  color: var(--text-dim);
-}
-
-.samples-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
-  width: 100%;
-}
-
-/* Each grid cell wraps its card so the recent-card dismiss button has a
-   positioning context outside the card's own <button> (nesting buttons is
-   invalid HTML and breaks keyboard traversal). */
-.sample-card-slot {
-  position: relative;
-  display: flex;
-  min-width: 0;
-}
-
-.sample-card-slot > .sample-card {
-  flex: 1;
-  min-width: 0;
-}
-
-/* Sample cards — static poster with a pitch-density sparkline across the top
-   and metadata below. No hover animation; the "wow" happens on click. */
-.sample-card {
-  --sample-accent: var(--accent);
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 12px 13px 11px;
-  border-radius: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: linear-gradient(
-    145deg,
-    color-mix(in srgb, var(--sample-accent) 16%, rgba(18, 18, 28, 0.9)),
-    color-mix(in srgb, var(--sample-accent) 4%, rgba(10, 10, 18, 0.92))
-  );
-  color: var(--text);
-  font-family: var(--font);
-  cursor: pointer;
-  text-align: left;
-  overflow: hidden;
-  transition:
-    border-color 0.18s,
-    transform 0.16s var(--ease-spring),
-    box-shadow 0.18s;
-}
-
-.sample-card::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(
-    120% 60% at 100% 0%,
-    color-mix(in srgb, var(--sample-accent) 28%, transparent) 0%,
-    transparent 70%
-  );
-  pointer-events: none;
-  opacity: 0.65;
-}
-
-.sample-card:hover {
-  border-color: color-mix(in srgb, var(--sample-accent) 55%, transparent);
-  transform: translateY(-2px);
-  box-shadow: 0 12px 32px -12px color-mix(in srgb, var(--sample-accent) 45%, transparent);
-}
-
-.sample-card:active {
-  transform: translateY(0);
-}
-
-/* Sample card visualizer — a sparkline of note-density bars, styled so each
-   bar reads as a little accent-colored pillar with depth, bloom, and an
-   ambient "breathe" on hover. The bar heights come from the MIDI; the rest
-   is pure CSS. */
-.sample-card-viz {
-  position: relative;
-  width: 100%;
-  height: 56px;
-  margin-top: 2px;
-  overflow: visible;
-}
-
-.sample-card-viz::before {
-  /* Faint ground line under the bars for visual weight. */
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 1px;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    color-mix(in srgb, var(--sample-accent) 50%, transparent) 20%,
-    color-mix(in srgb, var(--sample-accent) 50%, transparent) 80%,
-    transparent
-  );
-  opacity: 0.5;
-}
-
-.sample-card-bars {
-  position: relative;
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 2px;
-  height: 100%;
-  padding: 0 1px;
-  filter: drop-shadow(0 2px 10px color-mix(in srgb, var(--sample-accent) 30%, transparent));
-}
-
-.sample-card-bars span {
-  position: relative;
-  flex: 1;
-  min-width: 2px;
-  height: var(--h, 30%);
-  border-radius: 2px 2px 1px 1px;
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--sample-accent) 100%, transparent) 0%,
-    color-mix(in srgb, var(--sample-accent) 70%, transparent) 45%,
-    color-mix(in srgb, var(--sample-accent) 25%, transparent) 100%
-  );
-  transform-origin: bottom center;
-  transition:
-    height 0.45s var(--ease-spring),
-    transform 0.35s var(--ease-spring),
-    filter 0.25s ease-out,
-    opacity 0.25s ease-out;
-}
-
-/* Tiny highlight cap — a 1px-high white sliver on top of each bar for depth. */
-.sample-card-bars span::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 1.5px;
-  background: color-mix(in srgb, var(--sample-accent) 80%, #fff 40%);
-  border-radius: 2px 2px 0 0;
-  opacity: 0.85;
-}
-
-/* Ambient shimmer — when hovered, bars gently "breathe" in a staggered wave
-   so the card feels alive without constant motion at rest. */
-.sample-card:hover .sample-card-bars {
-  filter: drop-shadow(0 3px 14px color-mix(in srgb, var(--sample-accent) 55%, transparent));
-}
-
-.sample-card:hover .sample-card-bars span {
-  animation: sample-bar-breathe 1.4s ease-in-out infinite;
-  animation-delay: var(--d, 0ms);
-}
-
-@keyframes sample-bar-breathe {
-  0%,
-  100% {
-    transform: scaleY(1);
-    opacity: 1;
-  }
-  50% {
-    transform: scaleY(1.12);
-    opacity: 0.92;
-  }
-}
-
-.sample-card-meta {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  min-width: 0;
-  position: relative;
-}
-
-.sample-card-title {
-  font-size: 12.5px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  color: var(--text);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.sample-card-sub {
-  font-size: 10.5px;
-  color: var(--text-muted);
-  letter-spacing: 0.01em;
-}
-
-/* Recent cards — the user's own files. They keep the app accent (samples carry
-   their own per-piece colour) and lift it only in the border, so the row reads
-   as "yours first, demos after" without a second visual language. The resting
-   glow is deliberately faint; `.sample-card:hover` still wins on specificity
-   and takes over from here. */
-.sample-card--recent {
-  border-color: color-mix(in srgb, var(--accent) 46%, transparent);
-  box-shadow: 0 0 14px -6px color-mix(in srgb, var(--accent) 55%, transparent);
-}
-
-.sample-card-tag {
-  align-self: flex-start;
-  margin-bottom: 3px;
-  padding: 2px 6px;
-  border-radius: 999px;
-  font-size: 8.5px;
-  font-weight: 700;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  color: color-mix(in srgb, var(--accent) 55%, #fff);
-  background: color-mix(in srgb, var(--accent) 18%, transparent);
-  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
-}
-
-/* Dismiss affordance. Hidden until the slot is hovered so the resting card
-   stays as calm as a sample card. */
-.sample-card-forget {
-  position: absolute;
-  top: 7px;
-  right: 7px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 20px;
-  height: 20px;
-  padding: 0;
-  border-radius: 7px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(10, 10, 18, 0.72);
-  color: var(--text-muted);
-  cursor: pointer;
-  opacity: 0;
-  transform: scale(0.85);
-  transition:
-    opacity 0.15s,
-    transform 0.15s var(--ease-spring),
-    color 0.15s,
-    border-color 0.15s;
-}
-
-.sample-card-slot:hover .sample-card-forget,
-.sample-card-forget:focus-visible {
-  opacity: 1;
-  transform: scale(1);
-}
-
-.sample-card-forget:hover {
-  color: var(--text);
-  border-color: rgba(255, 255, 255, 0.22);
-}
-
-/* No hover on touch — without this the only way to drop a recent would be
-   invisible. */
-@media (pointer: coarse) {
-  .sample-card-forget {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-.home-actions {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.home-primary-btn,
-.home-secondary-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-  min-height: 46px;
-  padding: 0 18px;
-  border-radius: 14px;
-  font-family: var(--font);
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  cursor: pointer;
-  transition:
-    transform 0.16s var(--ease-spring),
-    color 0.16s,
-    background 0.16s,
-    border-color 0.16s,
-    box-shadow 0.16s;
-}
-
-.home-primary-btn {
-  background: var(--accent);
-  color: #f8f8ff;
-  border: 1px solid transparent;
-  box-shadow: 0 10px 28px var(--accent-glow);
-}
-
-.home-primary-btn:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 14px 34px var(--accent-glow);
-}
-
-.home-secondary-btn {
-  background: rgba(255, 255, 255, 0.04);
-  color: var(--text);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.home-secondary-btn:hover {
-  transform: translateY(-1px);
-  background: rgba(255, 255, 255, 0.06);
-  border-color: rgba(255, 255, 255, 0.14);
-}
-
-.home-secondary-btn--learn {
-  position: relative;
-}
-
-.home-learn-badge {
-  position: absolute;
-  top: -7px;
-  right: -4px;
-  font-size: 8.5px;
-  font-weight: 700;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: #fff;
-  background: var(--accent);
-  border-radius: 4px;
-  padding: 2px 6px;
-  line-height: 1.5;
-  box-shadow: 0 2px 8px var(--accent-glow);
-  pointer-events: none;
-}
-
-.home-midi-status {
-  display: inline-flex;
-  align-items: center;
-  min-height: 36px;
-  padding: 0 14px;
-  background: rgba(255, 255, 255, 0.035);
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  border-radius: var(--r-pill);
-  color: var(--text-muted);
-  font-size: 12px;
-}
-
-.home-midi-status[data-midi-status="connected"] {
-  color: var(--accent);
-  border-color: var(--accent-glow);
-  background: var(--accent-soft);
-}
-
-.home-midi-status[data-midi-status="blocked"] {
-  color: #ffd89c;
-  border-color: rgba(255, 197, 94, 0.28);
-  background: rgba(255, 197, 94, 0.1);
-}
-
-.home-drop-hint {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 11.5px;
-  color: var(--text-dim);
-  flex-wrap: wrap;
-}
-
-.home-drop-hint code,
-.home-drop-hint kbd {
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  font-weight: 500;
-  color: var(--text-muted);
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  padding: 1px 5px;
-  border-radius: 5px;
-}
-
-.home-drop-hint kbd {
-  min-width: 18px;
-  text-align: center;
-  margin: 0 1px;
-}
-
-/* Meta links (Blog · GitHub) — icon-only, deliberately quiet. Visible but
-   not competing with the primary CTAs above. Hidden with the rest of the
-   card in file/live mode. */
-.home-meta-links {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  margin: 2px auto 0;
-}
-
-.home-meta-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  color: var(--text-muted);
-  opacity: 0.72;
-  transition:
-    opacity 0.2s ease,
-    color 0.2s ease,
-    background 0.2s ease;
-}
-
-.home-meta-link:hover,
-.home-meta-link:focus-visible {
-  color: var(--text);
-  opacity: 1;
-  background: rgba(255, 255, 255, 0.05);
-  outline: none;
-}
-
-#dropzone.dropzone--touch .home-meta-links {
-  margin-top: 0;
-}
-
 /* ───────────────────────────────────────────────────────────────────────
    TOP STRIP — progressive label cascade
-   ≥1280px  Full layout
-   ≤1279    Wordmark text drops (icon-only brand mark)
-   ≤1120    Decorative labels drop (kicker, theme/particle, instrument name)
-   ≤1023    "Open MIDI" label drops (least-priority pill)
-   ≤899     All pill labels drop; mode switcher keeps only the active label;
-            instrument chevron hides
-   ≤679     Status zone → dot only; all mode labels drop (icons only);
-            export label drops
-   ≤519     Separator hides; pills/strip pack tighter for ≥360px phones
+   ≤1120    Instrument name folds to its icon
+   ≤1023    "Open MIDI" folds (least-priority action)
+   ≤899     Every action folds; instrument chevron hides
+   ≤679     Title hides; mode words and export fold too
+   ≤519     Everything packs tighter for ≥360px phones
 
-   Selector convention:
-   — Hide LABEL spans only via `> span + span` (second/text span)
-   — The icon span (`> span:first-child`, holds inline SVG) always stays
-   — This avoids the prior bug where `.ts-pill > span:not(.icon-slot)`
-     hid the icon-bearing span too, leaving empty pill boxes
+   Each action holds two spans, icon then label. One of them shows at a time.
 ────────────────────────────────────────────────────────────────────────── */
 
-@media (max-width: 1280px) {
-  .ts-home-name {
-    display: none;
-  }
-}
-
 @media (max-width: 1120px) {
-  .home-card {
-    width: min(100%, calc(100vw - 32px));
-    padding: 32px 26px 22px;
-    gap: 14px;
-  }
-
   .ts-status-kicker {
     display: none;
   }
   .ts-status-title {
     max-width: 220px;
   }
-  .theme-label {
-    display: none;
-  }
   .ts-instrument-label {
     display: none;
+  }
+  #top-strip .ts-pill--instrument > span:first-child {
+    display: inline-flex;
   }
   .ts-end {
     gap: 4px;
@@ -788,19 +192,12 @@ body {
   #ts-open > span + span {
     display: none;
   }
+  #top-strip #ts-open > span:first-child {
+    display: inline-flex;
+  }
   #ts-open {
     padding: 0 9px;
     gap: 0;
-  }
-  /* Mode switcher: only the active segment carries its label. Inactive ones
-     fall back to icon-only — the segmented thumb + active label still gives
-     enough orientation that the user knows where they are. */
-  .ts-mode-seg:not(.is-active) .ts-mode-label {
-    display: none;
-  }
-  .ts-mode-seg {
-    min-width: 0;
-    padding: 0 11px;
   }
   .ts-status {
     /* Box still stretches+shrinks with the track (see base rule); at this
@@ -816,9 +213,11 @@ body {
     right: 10px;
     padding: 0 6px 0 10px;
   }
-  /* Hide LABEL spans only — icon span (first child) stays visible. */
   .ts-pill > span + span {
     display: none;
+  }
+  #top-strip .ts-pill > span:first-child {
+    display: inline-flex;
   }
   .ts-pill {
     padding: 0 9px;
@@ -829,20 +228,16 @@ body {
   }
   .ts-status-title {
     max-width: 150px;
-    font-size: 12px;
+    font-size: 15px;
   }
   /* Instrument pill is clearly a menu affordance even without the chevron. */
   .ts-pill--instrument > svg {
     display: none;
   }
-  .ts-sep {
-    margin: 0 2px;
-  }
 }
 
 @media (max-width: 679px) {
-  .ts-status-main,
-  .ts-bars {
+  .ts-status-main {
     display: none;
   }
   .ts-status {
@@ -853,13 +248,18 @@ body {
   .ts-mode-seg .ts-mode-label {
     display: none;
   }
+  .ts-mode-seg .ts-mode-icon {
+    display: inline-flex;
+  }
   .ts-mode-seg {
     padding: 0 9px;
     min-width: 0;
   }
-  /* LABEL only — icon stays. */
   .ts-record-btn > span + span {
     display: none;
+  }
+  #top-strip .ts-record-btn > span:first-child {
+    display: inline-flex;
   }
   .ts-record-btn {
     padding: 0 10px;
@@ -872,15 +272,20 @@ body {
   }
 }
 
-/* Phones (≥360px target). Pack tighter, drop the action-group separator -
-   at this width the visual grouping it provided is irrelevant; horizontal
-   space is the priority. */
+/* Phones (≥360px target). Horizontal space is the priority. */
 @media (max-width: 519px) {
   #top-strip {
     gap: 4px;
     padding: 0 4px 0 6px;
   }
-  .ts-sep {
+  .ts-home {
+    padding: 0 2px;
+    font-size: 21px;
+  }
+  /* A second file is one tap away in the tracks panel; the strip can't hold
+     every action at this width. */
+  #top-strip[data-has-file="true"] #ts-open,
+  .ts-customize-chev {
     display: none;
   }
   .ts-mode-seg {
@@ -896,34 +301,6 @@ body {
 }
 
 @media (max-width: 640px) {
-  #dropzone {
-    padding: 16px;
-  }
-
-  .home-card {
-    padding: 26px 20px 18px;
-    border-radius: 24px;
-  }
-
-  .home-title {
-    font-size: 28px;
-  }
-
-  .home-sub {
-    font-size: 14px;
-  }
-
-  .home-actions {
-    width: 100%;
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .home-primary-btn,
-  .home-secondary-btn {
-    width: 100%;
-  }
-
   /* .ts-record-btn span already hidden by the 680px top-strip tier above. */
 
   #hud {
@@ -950,17 +327,18 @@ body {
 }
 
 /* ─────────────────────────────────────────
-   TOP STRIP — three zones: wordmark · context chip · actions
+   TOP STRIP — name · mode · what's playing · actions
 ───────────────────────────────────────── */
 
 #top-strip {
   position: absolute;
   /* Push the strip below the iOS notch / Dynamic Island and clear any
      landscape-notch cutouts on the sides. */
-  top: calc(14px + env(safe-area-inset-top));
-  left: calc(14px + env(safe-area-inset-left));
-  right: calc(14px + env(safe-area-inset-right));
+  top: calc(10px + env(safe-area-inset-top));
+  left: calc(18px + env(safe-area-inset-left));
+  right: calc(18px + env(safe-area-inset-right));
   height: 54px;
+  font-family: var(--font-display);
   display: grid;
   /* minmax(0, 1fr) — not plain 1fr — on the status track. A 1fr track's
      implicit min is min-content, and the nowrap filename's min-content is the
@@ -971,16 +349,7 @@ body {
   align-items: center;
   /* Continuous gap — avoids stepped jumps at the responsive tier
      breakpoints. Floor of 6px keeps things from cramping on phones. */
-  gap: clamp(6px, 1vw, 12px);
-  padding: 0 8px 0 14px;
-  background: rgba(7, 9, 18, 0.78);
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  border-radius: 18px;
-  backdrop-filter: blur(30px) saturate(145%);
-  -webkit-backdrop-filter: blur(30px) saturate(145%);
-  box-shadow:
-    0 20px 48px rgba(0, 0, 0, 0.34),
-    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  gap: clamp(6px, 1.6vw, 24px);
   z-index: 20;
   pointer-events: none;
   opacity: 0;
@@ -988,6 +357,23 @@ body {
   transition:
     opacity 0.4s var(--ease-out),
     transform 0.4s var(--ease-out);
+}
+
+/* No bar: the lettering sits in the dark under the ceiling. The shade is what
+   keeps it legible over the window at home and over falling notes. */
+#top-strip::before {
+  content: "";
+  position: absolute;
+  inset: calc(-10px - env(safe-area-inset-top)) -18px -34px;
+  z-index: -1;
+  background: linear-gradient(rgba(12, 8, 6, 0.9), rgba(12, 8, 6, 0.74) 46%, rgba(12, 8, 6, 0));
+  pointer-events: none;
+}
+
+/* At the door the things on the piano are the way in, so the strip keeps only
+   the name and what has to be reachable everywhere. */
+#top-strip[data-mode="home"] :is(.ts-mode-switch, .ts-status > *, #ts-open) {
+  display: none;
 }
 
 #top-strip.strip--active {
@@ -1043,150 +429,73 @@ body.coachmark-open #top-strip.strip--dim {
   gap: 0;
 }
 
-/* Wordmark — click to home */
+/* The name, lettered. Click for home. */
 .ts-home {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  height: 38px;
-  padding: 0 12px 0 6px;
-  background: transparent;
-  border: none;
-  border-radius: 12px;
-  color: var(--text);
-  font-family: var(--font);
-  font-size: 13.5px;
-  font-weight: 600;
+  height: 40px;
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  color: var(--cream);
+  font: 400 27px / 1 var(--font-display);
   letter-spacing: -0.015em;
   cursor: pointer;
-  transition:
-    background 0.15s,
-    color 0.15s;
 }
 
 .ts-home:hover {
-  background: rgba(255, 255, 255, 0.04);
-}
-
-.ts-home-mark {
   color: var(--accent);
-  flex-shrink: 0;
-  transition: transform 0.25s var(--ease-spring);
 }
 
-.ts-home:hover .ts-home-mark {
-  transform: rotate(-4deg) scale(1.05);
-}
+/* ─── Mode switcher (Play · Live · Learn) ──────────────────────────── */
 
-.ts-home-name {
-  white-space: nowrap;
-}
-
-/* ─── Mode switcher (File · Live) ──────────────────────────────────── */
-
-/* A small segmented control that reflects the current app mode. The
-   sliding "thumb" makes the state change feel tactile without relying on
-   the accent color (which is reserved for "active/recording" semantics
-   elsewhere in the bar). When no mode is active (home screen), the thumb
-   hides so both segments read as available. */
+/* Three words, with a brass rule under the one you are in. */
 .ts-mode-switch {
   position: relative;
-  /* Segments size to their own label (content width), so the switch stays
-     compact and reads naturally in every locale. The sliding thumb can't use
-     static thirds then — its width + offset are measured from the active
-     segment in JS (see positionModeThumb in ControlsView). */
+  /* Segments size to their own label, so the rule can't use static thirds:
+     its width + offset are measured from the active segment in JS (see
+     positionThumb in ControlsView). */
   display: inline-flex;
   align-items: center;
-  height: 32px;
-  padding: 3px;
-  border-radius: var(--r-pill);
-  background: rgba(255, 255, 255, 0.035);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  height: 36px;
 }
 
 .ts-mode-seg {
   position: relative;
-  z-index: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  height: 26px;
-  min-width: 66px;
-  padding: 0 13px;
+  height: 36px;
+  padding: 0 11px;
   border: none;
   background: transparent;
-  color: var(--text-dim);
-  font-family: var(--font);
-  font-size: 12px;
-  font-weight: 500;
-  letter-spacing: -0.005em;
-  border-radius: var(--r-pill);
+  color: var(--text-muted);
+  font: 400 17.5px / 1 var(--font-display);
   cursor: pointer;
   transition: color 0.18s var(--ease-out);
 }
 
-.ts-mode-seg:hover {
-  color: var(--text-muted);
-}
-
+.ts-mode-seg:hover,
 .ts-mode-seg.is-active {
-  color: #fff;
-  font-weight: 600;
+  color: var(--cream);
 }
 
-.ts-mode-seg.is-active:hover {
-  color: #fff;
-}
-
-/* Icon color: dim when inactive, accent when active. The small hit of
-   accent signals "you are in this mode" without coloring the whole thumb. */
+/* Shown only once there is no room for the word. */
 .ts-mode-icon {
-  display: inline-flex;
+  display: none;
   align-items: center;
-  color: currentColor;
-  opacity: 0.75;
-  transition:
-    color 0.18s var(--ease-out),
-    opacity 0.18s var(--ease-out);
 }
 
-.ts-mode-seg:hover .ts-mode-icon {
-  opacity: 0.95;
-}
-
-.ts-mode-seg.is-active .ts-mode-icon {
-  color: var(--accent);
-  opacity: 1;
-}
-
-/* Sliding thumb — positioned absolutely and animated to the active segment.
-   Uses a neutral fill (not accent) so mode selection stays calm and the
-   accent remains meaningful for "something is happening" states. A gentle
-   gradient + inset highlight + drop shadow gives the segment a raised,
-   clearly-pressed look without competing with pills on the right. */
 .ts-mode-thumb {
   position: absolute;
-  top: 3px;
   bottom: 3px;
-  /* width + translateX are set in JS to match the active segment's measured
-     size/offset (segments are content-width, not equal thirds). Defaults here
-     are just a pre-measure resting state. The `left` origin is 0 because the
-     measured offsetLeft already includes the track's 3px padding. */
   left: 0;
   width: 0;
-  transform: translateX(3px);
-  border-radius: var(--r-pill);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.08));
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.14),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.18),
-    0 2px 6px rgba(0, 0, 0, 0.28);
+  height: 1px;
+  background: var(--brass);
   opacity: 0;
   pointer-events: none;
   transition:
-    transform 0.26s var(--ease-spring),
-    width 0.26s var(--ease-spring),
+    transform 0.32s var(--ease-out),
+    width 0.32s var(--ease-out),
     opacity 0.18s var(--ease-out);
 }
 
@@ -1222,315 +531,6 @@ body.coachmark-open #top-strip.strip--dim {
 }
 .learn-host--hidden {
   display: none;
-}
-
-/* The hub is a vertical flex: sticky topbar on top, scrolling content below.
-   A soft accent glow sits behind everything so the background reads as a
-   deliberate "inside the app" panel rather than an empty page. */
-.learn-hub {
-  position: relative;
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  color: var(--text);
-  overflow: hidden;
-}
-
-.learn-hub__glow {
-  position: absolute;
-  inset: -20% -20% 40% -20%;
-  pointer-events: none;
-  background:
-    radial-gradient(
-      800px 400px at 70% -10%,
-      color-mix(in srgb, var(--accent) 18%, transparent),
-      transparent 60%
-    ),
-    radial-gradient(600px 400px at 10% 10%, rgba(120, 140, 255, 0.1), transparent 60%);
-  z-index: 0;
-}
-
-.learn-hub__topbar {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  /* Push content below the floating #top-strip (14px offset + 54px height +
-     12px breathing room = 80px, plus the iOS notch inset). Without this the
-     streak row renders at ~18px from the top — directly behind the strip. */
-  padding: calc(80px + env(safe-area-inset-top)) 40px 12px;
-}
-
-.learn-hub__scroll {
-  position: relative;
-  z-index: 1;
-  flex: 1;
-  min-height: 0; /* let the flex child actually shrink */
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  /* Hide scrollbars cross-browser — content still scrolls, gutter doesn't. */
-  scrollbar-width: none;
-}
-.learn-hub__scroll::-webkit-scrollbar {
-  display: none;
-}
-
-.learn-hub__inner {
-  max-width: 1080px;
-  margin: 0 auto;
-  padding: 28px 40px 48px;
-  display: flex;
-  flex-direction: column;
-  gap: 26px;
-}
-
-/* ─── Streak pill in the topbar ──────────────────────────── */
-
-.learn-hub__streak {
-  display: flex;
-  align-items: center;
-}
-.streak-row {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  padding: 9px 14px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid var(--border);
-  color: var(--text);
-  cursor: default;
-}
-.streak-row__flame {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--accent) 25%, transparent);
-  color: var(--accent);
-}
-.streak-row__count {
-  font: 700 16px / 1 var(--font);
-  letter-spacing: -0.02em;
-  tab-size: 4;
-  font-variant-numeric: tabular-nums;
-}
-.streak-row__label {
-  font: 500 11px / 1 var(--font);
-  color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-}
-.streak-row__dots {
-  display: inline-flex;
-  gap: 3px;
-  margin-left: 4px;
-  padding-left: 10px;
-  border-left: 1px solid rgba(255, 255, 255, 0.08);
-}
-.streak-dot {
-  display: inline-block;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.12);
-}
-.streak-dot--filled {
-  background: var(--accent);
-  box-shadow: 0 0 6px color-mix(in srgb, var(--accent) 60%, transparent);
-}
-.streak-dot--today {
-  outline: 1px solid rgba(255, 255, 255, 0.3);
-  outline-offset: 1px;
-}
-
-/* ─── Hero card ──────────────────────────────────────────── */
-
-.hero-card {
-  display: grid;
-  grid-template-columns: 60px 1fr auto;
-  align-items: center;
-  gap: 20px;
-  width: 100%;
-  padding: 22px 24px;
-  border-radius: 18px;
-  border: 1px solid var(--border);
-  background:
-    linear-gradient(135deg, color-mix(in srgb, var(--accent) 18%, transparent), transparent 55%),
-    rgba(255, 255, 255, 0.035);
-  color: var(--text);
-  font: inherit;
-  text-align: left;
-  box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.04) inset,
-    0 10px 30px rgba(0, 0, 0, 0.2);
-}
-.hero-card__badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 56px;
-  height: 56px;
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--accent) 22%, transparent);
-  color: var(--accent);
-}
-.hero-card__badge svg {
-  width: 28px;
-  height: 28px;
-}
-.hero-card__body {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.hero-card__kicker {
-  font: 600 10.5px / 1 var(--font);
-  color: var(--accent);
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-}
-.hero-card__title {
-  font: 700 22px / 1.15 var(--font);
-  margin: 0;
-  letter-spacing: -0.01em;
-}
-.hero-card__blurb {
-  font: 400 13px / 1.5 var(--font);
-  color: var(--text-muted);
-  margin: 0;
-  max-width: 520px;
-}
-.hero-card__actions {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 8px;
-}
-/* The hero card is itself the button. The corner icon is the affordance. */
-.hero-card--clickable {
-  cursor: pointer;
-  transition:
-    transform 0.15s var(--ease-spring),
-    border-color 0.15s ease,
-    box-shadow 0.2s ease;
-}
-.hero-card--clickable:hover {
-  transform: translateY(-2px);
-  border-color: color-mix(in srgb, var(--accent) 38%, var(--border));
-  box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.05) inset,
-    0 18px 42px rgba(0, 0, 0, 0.28);
-}
-.hero-card--clickable:active {
-  transform: translateY(0) scale(0.995);
-}
-.hero-card--clickable:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--accent) 70%, transparent);
-  outline-offset: 3px;
-}
-/* Circular accent affordance in the corner — reads as "go". */
-.hero-card__cue-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--accent) 16%, transparent);
-  color: var(--accent);
-  transition:
-    background 0.15s ease,
-    transform 0.15s var(--ease-spring);
-}
-.hero-card__cue-icon svg {
-  width: 16px;
-  height: 16px;
-}
-.hero-card--clickable:hover .hero-card__cue-icon {
-  background: color-mix(in srgb, var(--accent) 26%, transparent);
-  transform: scale(1.06);
-}
-
-/* ─── Samples strip inside Learn hub ─────────────────────── */
-
-/* ─── Catalog grid ───────────────────────────────────────── */
-
-.learn-hub__grid-label {
-  font: 600 10.5px / 1 var(--font);
-  color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.14em;
-  margin-top: 6px;
-}
-
-.learn-hub__grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-  gap: 14px;
-}
-
-.ex-card {
-  text-align: left;
-  padding: 18px;
-  border-radius: 14px;
-  border: 1px solid var(--border);
-  background: rgba(255, 255, 255, 0.03);
-  color: var(--text);
-  font: inherit;
-  cursor: pointer;
-  transition:
-    transform 0.15s var(--ease-spring),
-    border-color 0.2s ease,
-    background 0.2s ease,
-    box-shadow 0.2s ease;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-height: 128px;
-  position: relative;
-}
-.ex-card:hover:not(.ex-card--coming) {
-  transform: translateY(-2px);
-  border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
-  background: rgba(255, 255, 255, 0.05);
-  box-shadow: 0 14px 30px -12px rgba(0, 0, 0, 0.35);
-}
-.ex-card:active:not(.ex-card--coming) {
-  transform: translateY(0);
-}
-.ex-card__icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.05);
-  color: var(--text-muted);
-}
-.ex-card__icon svg {
-  width: 20px;
-  height: 20px;
-}
-.ex-card:hover:not(.ex-card--coming) .ex-card__icon {
-  color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 18%, transparent);
-}
-.ex-card__title {
-  font: 600 15px / 1.2 var(--font);
-  letter-spacing: -0.005em;
-}
-.ex-card__blurb {
-  font: 400 12.5px / 1.45 var(--font);
-  color: var(--text-muted);
-}
-.ex-card--coming {
-  opacity: 0.55;
-  cursor: default;
 }
 
 /* ─── Play-Along HUD ─────────────────────────────────────── */
@@ -1593,7 +593,7 @@ body.coachmark-open #top-strip.strip--dim {
   flex-wrap: wrap;
   justify-content: center;
   padding-top: 6px;
-  border-top: 1px solid rgba(255, 255, 255, 0.04);
+  border-top: 1px solid rgba(244, 228, 200, 0.04);
 }
 
 .pa-hud__restart {
@@ -1602,7 +602,7 @@ body.coachmark-open #top-strip.strip--dim {
   justify-content: center;
   width: 28px;
   height: 28px;
-  border-radius: 999px;
+  border-radius: 3px;
   background: none;
   border: none;
   padding: 0;
@@ -1627,14 +627,12 @@ body.coachmark-open #top-strip.strip--dim {
   justify-content: center;
   width: 32px;
   height: 32px;
-  border-radius: 999px;
+  border-radius: 3px;
   background: var(--accent);
-  color: #0a0a14;
+  color: var(--ink);
   border: none;
   cursor: pointer;
-  box-shadow:
-    0 6px 16px -4px color-mix(in srgb, var(--accent) 60%, transparent),
-    0 1px 0 rgba(255, 255, 255, 0.25) inset;
+  box-shadow: 0 1px 0 rgba(244, 228, 200, 0.25) inset;
   transition: transform 0.12s var(--ease-spring);
   flex-shrink: 0;
 }
@@ -1740,7 +738,7 @@ body.coachmark-open #top-strip.strip--dim {
 }
 .pa-hud__loop-handle:hover,
 .pa-hud__loop-handle:active {
-  background: color-mix(in srgb, var(--accent) 75%, #fff);
+  background: color-mix(in srgb, var(--accent) 75%, var(--cream));
 }
 .pa-hud__loop-handle:focus-visible {
   outline: none;
@@ -1762,24 +760,24 @@ body.coachmark-open #top-strip.strip--dim {
 }
 .pa-hud__scrubber::-webkit-slider-runnable-track {
   height: 4px;
-  border-radius: 999px;
+  border-radius: 3px;
   background: linear-gradient(
     to right,
     var(--accent) 0%,
     var(--accent) var(--pct, 0%),
-    rgba(255, 255, 255, 0.1) var(--pct, 0%),
-    rgba(255, 255, 255, 0.1) 100%
+    rgba(244, 228, 200, 0.1) var(--pct, 0%),
+    rgba(244, 228, 200, 0.1) 100%
   );
 }
 .pa-hud__scrubber::-moz-range-track {
   height: 4px;
-  border-radius: 999px;
+  border-radius: 3px;
   background: linear-gradient(
     to right,
     var(--accent) 0%,
     var(--accent) var(--pct, 0%),
-    rgba(255, 255, 255, 0.1) var(--pct, 0%),
-    rgba(255, 255, 255, 0.1) 100%
+    rgba(244, 228, 200, 0.1) var(--pct, 0%),
+    rgba(244, 228, 200, 0.1) 100%
   );
 }
 /* Outside the loop is dimmed on the track itself — one gradient, no overlay
@@ -1793,19 +791,19 @@ body.coachmark-open #top-strip.strip--dim {
   background:
     linear-gradient(
       to right,
-      rgba(6, 6, 12, 0.68) 0,
-      rgba(6, 6, 12, 0.68) var(--loop-a-pct, 0%),
+      rgba(20, 14, 10, 0.68) 0,
+      rgba(20, 14, 10, 0.68) var(--loop-a-pct, 0%),
       transparent var(--loop-a-pct, 0%),
       transparent var(--loop-b-pct, 100%),
-      rgba(6, 6, 12, 0.68) var(--loop-b-pct, 100%),
-      rgba(6, 6, 12, 0.68) 100%
+      rgba(20, 14, 10, 0.68) var(--loop-b-pct, 100%),
+      rgba(20, 14, 10, 0.68) 100%
     ),
     linear-gradient(
       to right,
       var(--accent) 0%,
       var(--accent) var(--pct, 0%),
-      rgba(255, 255, 255, 0.1) var(--pct, 0%),
-      rgba(255, 255, 255, 0.1) 100%
+      rgba(244, 228, 200, 0.1) var(--pct, 0%),
+      rgba(244, 228, 200, 0.1) 100%
     );
 }
 /* Firefox needs its own rule, NOT a shared selector list: a list containing an
@@ -1815,19 +813,19 @@ body.coachmark-open #top-strip.strip--dim {
   background:
     linear-gradient(
       to right,
-      rgba(6, 6, 12, 0.68) 0,
-      rgba(6, 6, 12, 0.68) var(--loop-a-pct, 0%),
+      rgba(20, 14, 10, 0.68) 0,
+      rgba(20, 14, 10, 0.68) var(--loop-a-pct, 0%),
       transparent var(--loop-a-pct, 0%),
       transparent var(--loop-b-pct, 100%),
-      rgba(6, 6, 12, 0.68) var(--loop-b-pct, 100%),
-      rgba(6, 6, 12, 0.68) 100%
+      rgba(20, 14, 10, 0.68) var(--loop-b-pct, 100%),
+      rgba(20, 14, 10, 0.68) 100%
     ),
     linear-gradient(
       to right,
       var(--accent) 0%,
       var(--accent) var(--pct, 0%),
-      rgba(255, 255, 255, 0.1) var(--pct, 0%),
-      rgba(255, 255, 255, 0.1) 100%
+      rgba(244, 228, 200, 0.1) var(--pct, 0%),
+      rgba(244, 228, 200, 0.1) 100%
     );
 }
 
@@ -1839,7 +837,7 @@ body.coachmark-open #top-strip.strip--dim {
   margin-top: -5px;
   border-radius: 50%;
   background: var(--accent);
-  border: 2px solid #0a0a14;
+  border: 2px solid var(--ink);
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
   cursor: grab;
 }
@@ -1848,7 +846,7 @@ body.coachmark-open #top-strip.strip--dim {
   height: 14px;
   border-radius: 50%;
   background: var(--accent);
-  border: 2px solid #0a0a14;
+  border: 2px solid var(--ink);
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
   cursor: grab;
 }
@@ -1874,16 +872,18 @@ body.coachmark-open #top-strip.strip--dim {
 .pa-hud__seg-label {
   font: 600 10px / 1 var(--font);
   color: var(--text-dim);
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
   user-select: none;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-style: italic;
+  font-weight: 400;
 }
 .pa-hud__seg-track {
   display: inline-flex;
   align-items: center;
   padding: 2px;
-  background: rgba(255, 255, 255, 0.035);
-  border-radius: 10px;
+  background: rgba(244, 228, 200, 0.035);
+  border-radius: 3px;
   gap: 2px;
 }
 .pa-hud__seg {
@@ -1891,7 +891,7 @@ body.coachmark-open #top-strip.strip--dim {
   color: var(--text-muted);
   background: transparent;
   border: none;
-  border-radius: 7px;
+  border-radius: 3px;
   padding: 6px 10px;
   cursor: pointer;
   transition:
@@ -1904,14 +904,12 @@ body.coachmark-open #top-strip.strip--dim {
 }
 .pa-hud__seg:hover {
   color: var(--text);
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(244, 228, 200, 0.05);
 }
 .pa-hud__seg.is-active {
-  color: #0a0a14;
+  color: var(--ink);
   background: var(--accent);
-  box-shadow:
-    0 2px 6px -1px color-mix(in srgb, var(--accent) 55%, transparent),
-    0 1px 0 rgba(255, 255, 255, 0.3) inset;
+  box-shadow: 0 1px 0 rgba(244, 228, 200, 0.3) inset;
 }
 .pa-hud__seg.is-active:hover {
   background: var(--accent);
@@ -1925,9 +923,9 @@ body.coachmark-open #top-strip.strip--dim {
   gap: 6px;
   font: 600 11.5px / 1 var(--font);
   color: var(--text-muted);
-  background: rgba(255, 255, 255, 0.025);
+  background: rgba(244, 228, 200, 0.025);
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: 3px;
   padding: 6px 12px;
   cursor: pointer;
   flex-shrink: 0;
@@ -1941,7 +939,7 @@ body.coachmark-open #top-strip.strip--dim {
 .pa-hud__pill:hover {
   color: var(--text);
   border-color: var(--border-hi);
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(244, 228, 200, 0.06);
 }
 .pa-hud__pill:active {
   transform: scale(0.97);
@@ -1963,7 +961,7 @@ body.coachmark-open #top-strip.strip--dim {
      loop nobody is trimming by hand. Set smaller than the pill label: it is a
      readout hanging off the action, not part of it. */
   font-size: 9.5px;
-  min-width: 4.6ch;
+  min-width: 2.95em;
   text-align: right;
 }
 
@@ -1987,10 +985,10 @@ body.coachmark-open #top-strip.strip--dim {
      Turns accent only on hover — clearing a loop is destructive and has no
      undo, so the warning belongs at the moment of reaching for it. */
   color: var(--text-dim);
-  background: rgba(255, 255, 255, 0.025);
+  background: rgba(244, 228, 200, 0.025);
   border: 1px solid var(--border);
   border-left: none;
-  border-radius: 0 999px 999px 0;
+  border-radius: 0 3px 3px 0;
   cursor: pointer;
   transition:
     color 0.15s ease,
@@ -2029,8 +1027,8 @@ body.coachmark-open #top-strip.strip--dim {
   font-variant-numeric: tabular-nums;
   color: var(--text-muted);
   background: none;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 999px;
+  border: 1px solid rgba(244, 228, 200, 0.08);
+  border-radius: 3px;
   cursor: pointer;
   transition:
     background 0.12s ease,
@@ -2038,8 +1036,8 @@ body.coachmark-open #top-strip.strip--dim {
     color 0.12s ease;
 }
 .pa-hud__speed-chip:hover {
-  background: rgba(255, 255, 255, 0.07);
-  border-color: rgba(255, 255, 255, 0.16);
+  background: rgba(244, 228, 200, 0.07);
+  border-color: rgba(244, 228, 200, 0.16);
   color: var(--text);
 }
 .pa-hud__speed-chip:active {
@@ -2067,8 +1065,8 @@ body.coachmark-open #top-strip.strip--dim {
   justify-content: center;
   width: 28px;
   height: 28px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.04);
+  border-radius: 3px;
+  background: rgba(244, 228, 200, 0.04);
   border: 1px solid var(--border);
   color: var(--text-muted);
   cursor: pointer;
@@ -2080,13 +1078,13 @@ body.coachmark-open #top-strip.strip--dim {
 }
 .pa-hud__icon-btn:hover {
   color: var(--text);
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(244, 228, 200, 0.08);
   border-color: var(--border-hi);
 }
 .pa-hud__icon-btn--tight {
   width: 22px;
   height: 22px;
-  border-radius: 6px;
+  border-radius: 3px;
 }
 
 /* Live stats panel — always visible during play. Two tiers:
@@ -2113,9 +1111,9 @@ body.coachmark-open #top-strip.strip--dim {
   align-items: center;
   gap: 4px;
   padding: 5px 8px;
-  background: rgba(255, 255, 255, 0.04);
+  background: rgba(244, 228, 200, 0.04);
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: 3px;
   color: var(--text);
   transition:
     color 0.2s ease,
@@ -2143,9 +1141,10 @@ body.coachmark-open #top-strip.strip--dim {
 .pa-hud__stat-num {
   font: 600 12px / 1 var(--font);
   /* Two digits reserved so a streak resetting 12 -> 0 does not resize the
-     chip. */
+     chip. In em, here and for the other reserved widths: a tabular digit is
+     0.7em, which `ch` doesn't report for this face. */
   font-variant-numeric: tabular-nums;
-  min-width: 2ch;
+  min-width: 1.42em;
   text-align: right;
 }
 
@@ -2159,14 +1158,14 @@ body.coachmark-open #top-strip.strip--dim {
    amber + filled background. We never animate the value change — letting
    the count tick up silently keeps the HUD non-distracting. */
 .pa-hud__stat--streak-warm {
-  color: #f5b773;
-  border-color: color-mix(in srgb, #f5b773 32%, var(--border) 68%);
-  background: color-mix(in srgb, #f5b773 10%, transparent);
+  color: #e0a458;
+  border-color: color-mix(in srgb, #e0a458 32%, var(--border) 68%);
+  background: color-mix(in srgb, #e0a458 10%, transparent);
 }
 .pa-hud__stat--streak-hot {
-  color: #ffd166;
-  border-color: color-mix(in srgb, #ffd166 50%, var(--border) 50%);
-  background: color-mix(in srgb, #ffd166 16%, transparent);
+  color: #ecc27a;
+  border-color: color-mix(in srgb, #ecc27a 50%, var(--border) 50%);
+  background: color-mix(in srgb, #ecc27a 16%, transparent);
 }
 
 .pa-hud__stat--accuracy {
@@ -2184,8 +1183,8 @@ body.coachmark-open #top-strip.strip--dim {
   /* One chip with three sections: the counters are a single reading, not three
      controls. */
   border: 1px solid var(--border);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.025);
+  border-radius: 3px;
+  background: rgba(244, 228, 200, 0.025);
   overflow: hidden;
 }
 .pa-hud__stats-breakdown .pa-hud__stat {
@@ -2200,15 +1199,15 @@ body.coachmark-open #top-strip.strip--dim {
 }
 
 .pa-hud__stat--perfect {
-  color: #7ee2b1; /* mint — the cleanest signal */
-  border-color: color-mix(in srgb, #7ee2b1 22%, var(--border) 78%);
+  color: #a9c48a; /* sage */
+  border-color: color-mix(in srgb, #a9c48a 22%, var(--border) 78%);
 }
 .pa-hud__stat--good {
   color: var(--text-muted);
 }
 .pa-hud__stat--error {
-  color: #f08aa3; /* rose — quiet, not red */
-  border-color: color-mix(in srgb, #f08aa3 22%, var(--border) 78%);
+  color: #d98878; /* brick — quiet, not alarm red */
+  border-color: color-mix(in srgb, #d98878 22%, var(--border) 78%);
 }
 
 /* Zeroed chips fade — on first visit you see "0 0 0" muted, no shouting. */
@@ -2221,27 +1220,6 @@ body.coachmark-open #top-strip.strip--dim {
 
 /* ─── Compact layout for narrow viewports ─────────────────── */
 @media (max-width: 720px) {
-  .learn-hub__topbar {
-    /* At ≤900 the strip tucks to top:10px, so 74px clears it cleanly. */
-    padding: calc(74px + env(safe-area-inset-top)) 20px 10px;
-  }
-  .learn-hub__inner {
-    padding: 22px 20px 32px;
-  }
-  .hero-card {
-    grid-template-columns: 48px 1fr;
-    grid-template-rows: auto auto;
-  }
-  .hero-card__actions {
-    grid-column: 1 / -1;
-    flex-direction: row;
-    justify-content: center;
-    align-items: center;
-    flex-wrap: wrap;
-  }
-  .learn-hub__grid {
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  }
   .float-hud.pa-hud {
     width: min(calc(100vw - 16px), 720px);
     padding: 8px 12px 10px 0;
@@ -2296,7 +1274,7 @@ body.coachmark-open #top-strip.strip--dim {
   }
 }
 
-@media (max-width: 440px) {
+@media (max-width: 500px) {
   /* Past here they genuinely do not fit on one line, so the score gets its own
      row rather than overlapping the transport. */
   .pa-hud__body {
@@ -2326,15 +1304,13 @@ body.coachmark-open #top-strip.strip--dim {
   width: min(560px, calc(100vw - 40px));
   margin: 0 auto;
   padding: 22px 24px 20px;
-  border-radius: 22px;
+  border-radius: 3px;
   border: 1px solid var(--border);
-  background: rgba(8, 8, 16, 0.88);
-  backdrop-filter: blur(48px) saturate(160%);
-  -webkit-backdrop-filter: blur(48px) saturate(160%);
+  background: rgba(22, 16, 12, 0.94);
   box-shadow:
     0 24px 64px rgba(0, 0, 0, 0.55),
     0 8px 24px rgba(0, 0, 0, 0.3),
-    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    inset 0 1px 0 rgba(244, 228, 200, 0.04);
   color: var(--text);
   pointer-events: auto;
 }
@@ -2353,13 +1329,14 @@ body.coachmark-open #top-strip.strip--dim {
 .iv-card__kicker {
   font: 600 10.5px / 1 var(--font);
   color: var(--accent);
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-style: italic;
+  font-weight: 400;
 }
 .iv-card__title {
-  font: 700 22px / 1.15 var(--font);
+  font: 400 30px / 1.15 var(--font-display);
   margin: 0;
-  letter-spacing: -0.015em;
 }
 .iv-card__close {
   display: inline-flex;
@@ -2367,8 +1344,8 @@ body.coachmark-open #top-strip.strip--dim {
   justify-content: center;
   width: 30px;
   height: 30px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.04);
+  border-radius: 3px;
+  background: rgba(244, 228, 200, 0.04);
   border: 1px solid var(--border);
   color: var(--text-muted);
   cursor: pointer;
@@ -2379,7 +1356,7 @@ body.coachmark-open #top-strip.strip--dim {
 }
 .iv-card__close:hover {
   color: var(--text);
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(244, 228, 200, 0.08);
   border-color: var(--border-hi);
 }
 
@@ -2390,8 +1367,8 @@ body.coachmark-open #top-strip.strip--dim {
 }
 .iv-card__progress-track {
   height: 3px;
-  background: rgba(255, 255, 255, 0.06);
-  border-radius: 999px;
+  background: rgba(244, 228, 200, 0.06);
+  border-radius: 3px;
   overflow: hidden;
 }
 .iv-card__progress-fill {
@@ -2430,8 +1407,10 @@ body.coachmark-open #top-strip.strip--dim {
 .iv-card__prompt-label {
   font: 600 10.5px / 1 var(--font);
   color: var(--text-dim);
-  text-transform: uppercase;
-  letter-spacing: 0.14em;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-style: italic;
+  font-weight: 400;
 }
 .iv-card__prompt-hint {
   font: 400 13px / 1.5 var(--font);
@@ -2444,17 +1423,15 @@ body.coachmark-open #top-strip.strip--dim {
   align-items: center;
   gap: 12px;
   padding: 14px 22px;
-  border-radius: 999px;
+  border-radius: 3px;
   background: var(--accent);
-  color: #0a0a14;
+  color: var(--ink);
   border: none;
   font: 600 14px / 1 var(--font);
   letter-spacing: -0.005em;
   cursor: pointer;
   align-self: flex-start;
-  box-shadow:
-    0 12px 32px -8px color-mix(in srgb, var(--accent) 60%, transparent),
-    0 1px 0 rgba(255, 255, 255, 0.3) inset;
+  box-shadow: 0 1px 0 rgba(244, 228, 200, 0.3) inset;
   transition:
     transform 0.15s var(--ease-spring),
     filter 0.15s ease,
@@ -2473,8 +1450,8 @@ body.coachmark-open #top-strip.strip--dim {
   justify-content: center;
   width: 24px;
   height: 24px;
-  border-radius: 999px;
-  background: rgba(10, 10, 20, 0.15);
+  border-radius: 3px;
+  background: rgba(24, 18, 12, 0.15);
 }
 
 .iv-card__answers {
@@ -2495,9 +1472,9 @@ body.coachmark-open #top-strip.strip--dim {
   justify-content: center;
   gap: 4px;
   padding: 14px 10px;
-  border-radius: 14px;
+  border-radius: 3px;
   border: 1px solid var(--border);
-  background: rgba(255, 255, 255, 0.035);
+  background: rgba(244, 228, 200, 0.035);
   color: var(--text);
   cursor: pointer;
   font: inherit;
@@ -2511,7 +1488,7 @@ body.coachmark-open #top-strip.strip--dim {
 .iv-answer:hover:not(:disabled) {
   transform: translateY(-1px);
   border-color: var(--border-hi);
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(244, 228, 200, 0.06);
 }
 .iv-answer:active {
   transform: translateY(0) scale(0.98);
@@ -2530,17 +1507,17 @@ body.coachmark-open #top-strip.strip--dim {
   cursor: default;
 }
 .iv-answer.iv-answer--correct {
-  border-color: color-mix(in srgb, #7ee7b8 70%, transparent);
-  background: color-mix(in srgb, #7ee7b8 18%, rgba(255, 255, 255, 0.04));
+  border-color: color-mix(in srgb, #a9c48a 70%, transparent);
+  background: color-mix(in srgb, #a9c48a 18%, rgba(244, 228, 200, 0.04));
   color: var(--text);
-  box-shadow: 0 0 0 1px color-mix(in srgb, #7ee7b8 45%, transparent) inset;
+  box-shadow: 0 0 0 1px color-mix(in srgb, #a9c48a 45%, transparent) inset;
 }
 .iv-answer.iv-answer--correct .iv-answer__short {
-  color: #7ee7b8;
+  color: #a9c48a;
 }
 .iv-answer.iv-answer--wrong {
-  border-color: color-mix(in srgb, #ff6d6d 70%, transparent);
-  background: color-mix(in srgb, #ff6d6d 18%, rgba(255, 255, 255, 0.04));
+  border-color: color-mix(in srgb, #dc7358 70%, transparent);
+  background: color-mix(in srgb, #dc7358 18%, rgba(244, 228, 200, 0.04));
   animation: iv-shake 0.32s var(--ease-out);
 }
 @keyframes iv-shake {
@@ -2564,8 +1541,8 @@ body.coachmark-open #top-strip.strip--dim {
   flex-direction: column;
   gap: 10px;
   padding: 12px 14px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.03);
+  border-radius: 3px;
+  background: rgba(244, 228, 200, 0.03);
   border: 1px solid var(--border);
 }
 .iv-card__feedback[hidden] {
@@ -2581,18 +1558,20 @@ body.coachmark-open #top-strip.strip--dim {
   align-items: center;
   justify-content: center;
   padding: 3px 9px;
-  border-radius: 999px;
+  border-radius: 3px;
   font: 600 10.5px / 1 var(--font);
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-style: italic;
+  font-weight: 400;
 }
 .iv-card__feedback-badge--ok {
-  background: color-mix(in srgb, #7ee7b8 22%, transparent);
-  color: #7ee7b8;
+  background: color-mix(in srgb, #a9c48a 22%, transparent);
+  color: #a9c48a;
 }
 .iv-card__feedback-badge--miss {
-  background: color-mix(in srgb, #ff6d6d 22%, transparent);
-  color: #ff6d6d;
+  background: color-mix(in srgb, #dc7358 22%, transparent);
+  color: #dc7358;
 }
 .iv-card__feedback-copy {
   font: 500 13px / 1.4 var(--font);
@@ -2608,7 +1587,7 @@ body.coachmark-open #top-strip.strip--dim {
   align-items: center;
   gap: 6px;
   padding: 7px 12px;
-  border-radius: 999px;
+  border-radius: 3px;
   background: transparent;
   border: 1px solid var(--border);
   color: var(--text-muted);
@@ -2622,7 +1601,7 @@ body.coachmark-open #top-strip.strip--dim {
 .iv-card__ghost:hover {
   color: var(--text);
   border-color: var(--border-hi);
-  background: rgba(255, 255, 255, 0.04);
+  background: rgba(244, 228, 200, 0.04);
 }
 .iv-card__next {
   display: inline-flex;
@@ -2630,10 +1609,10 @@ body.coachmark-open #top-strip.strip--dim {
   gap: 6px;
   margin-left: auto;
   padding: 8px 14px;
-  border-radius: 999px;
+  border-radius: 3px;
   background: var(--accent);
   border: none;
-  color: #0a0a14;
+  color: var(--ink);
   font: 600 12px / 1 var(--font);
   cursor: pointer;
   transition:
@@ -2654,7 +1633,7 @@ body.coachmark-open #top-strip.strip--dim {
   justify-content: space-between;
   gap: 12px;
   padding-top: 10px;
-  border-top: 1px solid rgba(255, 255, 255, 0.04);
+  border-top: 1px solid rgba(244, 228, 200, 0.04);
 }
 .iv-card__score {
   display: inline-flex;
@@ -2663,9 +1642,9 @@ body.coachmark-open #top-strip.strip--dim {
   font: 700 15px / 1 var(--font);
   font-variant-numeric: tabular-nums;
   padding: 6px 12px;
-  background: rgba(255, 255, 255, 0.04);
+  background: rgba(244, 228, 200, 0.04);
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: 3px;
 }
 .iv-card__score-sep {
   color: var(--text-muted);
@@ -2679,12 +1658,13 @@ body.coachmark-open #top-strip.strip--dim {
   color: var(--text-dim);
 }
 .iv-card__hint-row kbd {
-  font-family: var(--font-mono);
+  font-family: var(--font);
+  font-variant-numeric: tabular-nums;
   font-size: 10px;
   padding: 3px 6px;
-  border-radius: 5px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 3px;
+  background: rgba(244, 228, 200, 0.06);
+  border: 1px solid rgba(244, 228, 200, 0.08);
   color: var(--text-muted);
 }
 
@@ -2718,10 +1698,9 @@ body.coachmark-open #top-strip.strip--dim {
   transform: translateX(-50%);
   min-width: 380px;
   padding: 14px 22px;
-  border-radius: 14px;
-  background: rgba(10, 10, 15, 0.7);
+  border-radius: 3px;
+  background: rgba(24, 18, 12, 0.94);
   border: 1px solid var(--border);
-  backdrop-filter: blur(14px);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
   color: var(--text);
   animation: summary-in 0.26s var(--ease-out) both;
@@ -2752,8 +1731,10 @@ body.coachmark-open #top-strip.strip--dim {
 .session-summary__label {
   font: 400 10.5px / 1 var(--font);
   color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-style: italic;
+  font-weight: 400;
 }
 .session-summary__metric--streak .session-summary__value {
   color: var(--accent);
@@ -2766,15 +1747,15 @@ body.coachmark-open #top-strip.strip--dim {
 .session-summary__btn {
   font: 500 12px / 1 var(--font);
   color: var(--text-muted);
-  background: rgba(255, 255, 255, 0.04);
+  background: rgba(244, 228, 200, 0.04);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 3px;
   padding: 7px 14px;
   cursor: pointer;
 }
 .session-summary__btn:hover {
   color: var(--text);
-  background: rgba(255, 255, 255, 0.07);
+  background: rgba(244, 228, 200, 0.07);
 }
 .session-summary__btn--primary {
   color: var(--text);
@@ -2811,38 +1792,6 @@ body.coachmark-open #top-strip.strip--dim {
   position: relative;
 }
 
-.ts-status-dot {
-  flex-shrink: 0;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--text-dim);
-  transition:
-    background 0.2s,
-    box-shadow 0.2s;
-}
-
-#top-strip[data-mode="live"] .ts-status-dot {
-  background: var(--accent);
-  box-shadow: 0 0 10px var(--accent-glow);
-}
-#top-strip[data-mode="play"] .ts-status-dot {
-  background: var(--accent);
-}
-#top-strip.strip--playing .ts-status-dot {
-  animation: dot-pulse 1.8s ease-in-out infinite;
-}
-
-@keyframes dot-pulse {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 var(--accent-soft);
-  }
-  50% {
-    box-shadow: 0 0 0 5px transparent;
-  }
-}
-
 .ts-status-main {
   display: flex;
   flex-direction: column;
@@ -2858,21 +1807,14 @@ body.coachmark-open #top-strip.strip--dim {
 }
 
 .ts-status-kicker {
-  font-size: 9.5px;
-  font-weight: 600;
-  color: var(--text-dim);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  display: none;
 }
 
 .ts-status-title {
-  margin-top: 2px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text);
-  letter-spacing: -0.015em;
-  max-width: 320px;
+  max-width: 340px;
   overflow: hidden;
+  color: var(--text);
+  font: italic 400 17px / 1.2 var(--font-display);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -2912,7 +1854,6 @@ body.coachmark-open #top-strip.strip--dim {
 }
 .ts-pedal[data-down] svg {
   transform: translateY(1px);
-  filter: drop-shadow(0 0 5px var(--accent-glow));
   transition-duration: 0.06s;
 }
 .ts-pedal[data-down] .ts-pedal-foot {
@@ -2933,110 +1874,51 @@ body.coachmark-open #top-strip.strip--dim {
   }
 }
 
-/* Tiny equaliser bars inside the status when playing */
-.ts-bars {
-  display: inline-flex;
-  align-items: flex-end;
-  gap: 2px;
-  height: 12px;
-  margin-left: 2px;
-  opacity: 0;
-  transition: opacity 0.4s;
-  flex-shrink: 0;
-}
+/* ─── Actions (right cluster) ────────────────────────────────────────── */
 
-#top-strip.strip--playing:not(.strip--dim) .ts-bars {
-  opacity: 0.75;
-}
-
-.ts-bars span {
-  display: block;
-  width: 2px;
-  border-radius: 1.5px;
-  background: var(--accent);
-  animation: bar-bounce 1.2s ease-in-out infinite;
-}
-
-.ts-bars span:nth-child(1) {
-  height: 6px;
-  animation-delay: 0s;
-}
-.ts-bars span:nth-child(2) {
-  height: 11px;
-  animation-delay: 0.22s;
-}
-.ts-bars span:nth-child(3) {
-  height: 4px;
-  animation-delay: 0.1s;
-}
-.ts-bars span:nth-child(4) {
-  height: 8px;
-  animation-delay: 0.38s;
-}
-
-@keyframes bar-bounce {
-  0%,
-  100% {
-    transform: scaleY(0.3);
-    opacity: 0.5;
-  }
-  50% {
-    transform: scaleY(1);
-    opacity: 1;
-  }
-}
-
-/* ─── Action pills (right cluster) ───────────────────────────────────── */
-
-.ts-pill {
+.ts-pill,
+.ts-record-btn {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  height: 32px;
-  padding: 0 12px;
-  border-radius: var(--r-pill);
-  border: 1px solid transparent;
-  background: transparent;
+  gap: 6px;
+  height: 34px;
+  padding: 0 10px;
+  border: 0;
+  background: none;
   color: var(--text-muted);
-  font-family: var(--font);
-  font-size: 12px;
-  font-weight: 500;
-  letter-spacing: -0.005em;
+  font: 400 16.5px / 1 var(--font-display);
   cursor: pointer;
   white-space: nowrap;
-  transition:
-    color 0.15s,
-    background 0.15s,
-    border-color 0.15s,
-    transform 0.16s var(--ease-spring);
+  transition: color 0.15s;
 }
 
 .ts-pill svg {
-  color: currentColor;
   flex-shrink: 0;
 }
 
-.ts-pill:hover {
-  color: var(--text);
-  background: rgba(255, 255, 255, 0.05);
-  border-color: rgba(255, 255, 255, 0.08);
+.ts-pill:hover,
+.ts-pill--open {
+  color: var(--cream);
 }
 
-.ts-pill:active {
-  transform: scale(0.97);
+/* Words first. The icon stands in for a word only once the word is folded
+   away; the instrument's slot also returns while it loads, to hold the
+   spinner. */
+:is(.ts-pill, .ts-record-btn) > span:first-child {
+  display: none;
 }
 
-/* "On" state: used by Live toggle when in live mode, and MIDI when connected */
-.ts-pill--on {
-  color: var(--accent);
-  background: var(--accent-soft);
-  border-color: var(--accent-glow);
+.ts-pill--instrument.ts-pill--loading > span:first-child,
+#top-strip.ts-compact
+  :is(#ts-open, #ts-tracks, #ts-learn-this, #ts-midi, #ts-customize)
+  > span:first-child,
+#top-strip.ts-compact-export #ts-record > span:first-child {
+  display: inline-flex;
 }
 
+.ts-pill--on,
 .ts-pill--on:hover {
   color: var(--accent);
-  background: var(--accent-soft);
-  border-color: var(--accent);
 }
 
 /* Hide File-only pills (Tracks) when no file is loaded. Handled via hidden
@@ -3052,9 +1934,6 @@ body.coachmark-open #top-strip.strip--dim {
 #top-strip[data-midi-status="connected"] .ts-pill--midi {
   display: none;
 }
-#top-strip[data-midi-status="connected"] .ts-sep {
-  display: none;
-}
 
 /* Collapse MIDI pill when the browser doesn't support Web MIDI at all -
    nothing the user can do, so we just disable it visually. */
@@ -3064,9 +1943,7 @@ body.coachmark-open #top-strip.strip--dim {
 }
 
 #top-strip[data-midi-status="blocked"] .ts-pill--midi {
-  color: #ffc67a;
-  border-color: rgba(255, 198, 122, 0.25);
-  background: rgba(255, 198, 122, 0.07);
+  color: var(--accent);
 }
 
 .ts-midi-label {
@@ -3075,110 +1952,21 @@ body.coachmark-open #top-strip.strip--dim {
   text-overflow: ellipsis;
 }
 
-/* Vertical divider between action groups */
-.ts-sep {
-  width: 1px;
-  height: 18px;
-  margin: 0 4px;
-  background: rgba(255, 255, 255, 0.08);
-  flex-shrink: 0;
-}
-
-.ts-theme-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 34px;
-  padding: 0 12px 0 10px;
-  border-radius: var(--r-pill);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(255, 255, 255, 0.04);
-  color: var(--text-muted);
-  font-family: var(--font);
-  font-size: 12px;
-  font-weight: 500;
-  cursor: pointer;
-  white-space: nowrap;
-  transition:
-    color 0.15s,
-    background 0.15s,
-    border-color 0.15s,
-    transform 0.16s var(--ease-spring);
-}
-
-.ts-theme-btn:hover {
-  color: var(--text);
-  background: rgba(255, 255, 255, 0.07);
-  border-color: rgba(255, 255, 255, 0.14);
-  transform: translateY(-1px);
-}
-
-.ts-theme-btn:active {
-  transform: translateY(0) scale(0.97);
-}
-
-.theme-label {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-}
-
-.theme-dot {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: var(--accent);
-  display: block;
-  box-shadow: 0 0 8px var(--accent-glow);
-  transition:
-    background 0.4s var(--ease-out),
-    box-shadow 0.4s;
-}
-
-.ts-particle-icon {
-  display: inline-flex;
-  align-items: center;
-  color: var(--accent);
-  filter: drop-shadow(0 0 6px var(--accent-glow));
-}
-
-/* Record button */
+/* Export is the one action worth a frame. */
 .ts-record-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 30px;
-  padding: 0 12px 0 10px;
-  border-radius: var(--r-pill);
-  background: var(--accent-soft);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  margin-left: 4px;
+  border: 1px solid var(--brass);
   color: var(--accent);
-  font-family: var(--font);
-  font-size: 12px;
-  font-weight: 500;
-  cursor: pointer;
-  white-space: nowrap;
-  transition:
-    background 0.15s,
-    border-color 0.15s,
-    color 0.15s,
-    box-shadow 0.2s;
 }
 
 .ts-record-btn:hover {
   background: var(--accent-soft);
-  border-color: var(--accent-glow);
-  box-shadow: 0 0 12px var(--accent-glow);
-}
-
-.ts-record-btn:active {
-  transform: scale(0.96);
+  color: var(--cream);
 }
 
 /* Record button turns red while export is running */
 #top-strip.strip--exporting .ts-record-btn {
-  color: #f87171;
+  color: #dc7358;
   border-color: rgba(239, 68, 68, 0.35);
   background: rgba(239, 68, 68, 0.12);
   pointer-events: none;
@@ -3217,18 +2005,16 @@ body.coachmark-open #top-strip.strip--dim {
   white-space: nowrap;
   font-family: var(--font, system-ui, sans-serif);
   font-size: 13px;
-  color: rgba(255, 255, 255, 0.75);
-  background: rgba(7, 7, 15, 0.93);
-  backdrop-filter: blur(48px) saturate(160%);
-  -webkit-backdrop-filter: blur(48px) saturate(160%);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 20px;
+  color: rgba(244, 228, 200, 0.75);
+  background: rgba(21, 15, 11, 0.94);
+  border: 1px solid rgba(244, 228, 200, 0.08);
+  border-radius: 3px;
   /* Raised "polished glass": soft drop shadow lifts it off the canvas, a bright
      top sheen + a darker bottom edge give the pill a subtle bevel. */
   box-shadow:
     0 24px 64px rgba(0, 0, 0, 0.75),
     0 8px 24px rgba(0, 0, 0, 0.5),
-    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    inset 0 1px 0 rgba(244, 228, 200, 0.1),
     inset 0 -1px 0 rgba(0, 0, 0, 0.4);
   transition: opacity 0.35s var(--ease-out, cubic-bezier(0.15, 0.88, 0.35, 1));
 }
@@ -3331,7 +2117,7 @@ body.coachmark-open #top-strip.strip--dim {
   justify-content: center;
   width: 18px;
   height: 22px;
-  border-radius: 5px;
+  border-radius: 3px;
   border: none;
   background: transparent;
   color: var(--text-dim);
@@ -3345,7 +2131,7 @@ body.coachmark-open #top-strip.strip--dim {
 
 .hud-drag-handle:hover {
   color: var(--text);
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(244, 228, 200, 0.06);
 }
 
 .float-hud.float-hud--dragging .hud-drag-handle {
@@ -3359,7 +2145,7 @@ body.coachmark-open #top-strip.strip--dim {
   justify-content: center;
   width: 22px;
   height: 22px;
-  border-radius: 5px;
+  border-radius: 3px;
   border: none;
   background: transparent;
   color: var(--text-dim);
@@ -3372,7 +2158,7 @@ body.coachmark-open #top-strip.strip--dim {
 }
 .hud-pin-btn:hover {
   color: var(--text);
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(244, 228, 200, 0.06);
 }
 .hud-pin-btn:active {
   transform: scale(0.9);
@@ -3400,8 +2186,8 @@ body.coachmark-open #top-strip.strip--dim {
   height: 24px;
   margin-left: 8px;
   border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(244, 228, 200, 0.1);
+  background: rgba(244, 228, 200, 0.05);
   color: var(--text-muted);
   cursor: pointer;
   flex-shrink: 0;
@@ -3413,7 +2199,7 @@ body.coachmark-open #top-strip.strip--dim {
 }
 .hud-close-btn:hover {
   color: var(--text);
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(244, 228, 200, 0.1);
   border-color: var(--border-hi);
 }
 .hud-close-btn:active {
@@ -3436,7 +2222,7 @@ body.coachmark-open #top-strip.strip--dim {
 .float-hud.sr-hud.float-hud--collapsed {
   padding: 0;
   gap: 0;
-  border-radius: 16px;
+  border-radius: 3px;
   align-items: center;
   justify-content: center;
   border-color: rgba(249, 115, 22, 0.28);
@@ -3549,7 +2335,7 @@ body.coachmark-open #top-strip.strip--dim {
   color: var(--text-muted);
 }
 .pa-hud__mini-streak--hot {
-  color: #ffd166;
+  color: #ecc27a;
 }
 .pa-hud__mini-acc {
   font: 700 14.5px / 1 var(--font);
@@ -3563,7 +2349,7 @@ body.coachmark-open #top-strip.strip--dim {
   border-radius: 50%;
   background: var(--accent);
   border: none;
-  color: #fff;
+  color: var(--ink);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -3573,12 +2359,12 @@ body.coachmark-open #top-strip.strip--dim {
     filter 0.15s,
     transform 0.12s var(--ease-spring),
     box-shadow 0.2s;
-  box-shadow: 0 4px 16px var(--accent-glow);
+  box-shadow: none;
 }
 
 .btn-play:hover {
   filter: brightness(1.18);
-  box-shadow: 0 6px 24px var(--accent-glow);
+  box-shadow: none;
 }
 
 .btn-play:active {
@@ -3588,12 +2374,10 @@ body.coachmark-open #top-strip.strip--dim {
 @keyframes playing-pulse {
   0%,
   100% {
-    box-shadow: 0 4px 16px var(--accent-glow);
+    box-shadow: none;
   }
   50% {
-    box-shadow:
-      0 4px 28px var(--accent-glow),
-      0 0 0 5px var(--accent-soft);
+    box-shadow: 0 0 0 5px var(--accent-soft);
   }
 }
 
@@ -3643,7 +2427,7 @@ body.coachmark-open #top-strip.strip--dim {
 
 .btn-skip:hover {
   color: var(--text);
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(244, 228, 200, 0.06);
 }
 
 .btn-skip:active {
@@ -3668,7 +2452,7 @@ body.coachmark-open #top-strip.strip--dim {
 }
 
 .time-display {
-  font-family: var(--font-mono);
+  font-family: var(--font);
   font-size: 10.5px;
   font-variant-numeric: tabular-nums;
   color: var(--text-muted);
@@ -3696,8 +2480,8 @@ body.coachmark-open #top-strip.strip--dim {
     to right,
     var(--accent) 0,
     var(--accent) var(--pct, 0%),
-    rgba(255, 255, 255, 0.07) var(--pct, 0%),
-    rgba(255, 255, 255, 0.07) 100%
+    rgba(244, 228, 200, 0.07) var(--pct, 0%),
+    rgba(244, 228, 200, 0.07) 100%
   );
   border-radius: var(--r-pill);
   box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.35);
@@ -3723,7 +2507,7 @@ body.coachmark-open #top-strip.strip--dim {
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--cream);
   border: none;
   box-shadow:
     0 0 0 2.5px var(--accent-soft),
@@ -3738,7 +2522,7 @@ body.coachmark-open #top-strip.strip--dim {
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--cream);
   border: none;
   box-shadow:
     0 0 0 2.5px var(--accent-soft),
@@ -3750,7 +2534,7 @@ body.coachmark-open #top-strip.strip--dim {
 .scrubber::-moz-range-track {
   height: 4px;
   border-radius: var(--r-pill);
-  background: rgba(255, 255, 255, 0.07);
+  background: rgba(244, 228, 200, 0.07);
 }
 .scrubber::-moz-range-progress {
   height: 4px;
@@ -3815,8 +2599,8 @@ body.coachmark-open #top-strip.strip--dim {
     to right,
     var(--accent) 0,
     var(--accent) var(--pct, 0%),
-    rgba(255, 255, 255, 0.06) var(--pct, 0%),
-    rgba(255, 255, 255, 0.06) 100%
+    rgba(244, 228, 200, 0.06) var(--pct, 0%),
+    rgba(244, 228, 200, 0.06) 100%
   );
   border-radius: var(--r-pill);
   box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.3);
@@ -3835,16 +2619,16 @@ body.coachmark-open #top-strip.strip--dim {
     linear-gradient(
       to right,
       transparent calc(var(--detent) - 1px),
-      rgba(255, 255, 255, 0.45) calc(var(--detent) - 1px),
-      rgba(255, 255, 255, 0.45) calc(var(--detent) + 1px),
+      rgba(244, 228, 200, 0.45) calc(var(--detent) - 1px),
+      rgba(244, 228, 200, 0.45) calc(var(--detent) + 1px),
       transparent calc(var(--detent) + 1px)
     ),
     linear-gradient(
       to right,
       var(--accent) 0,
       var(--accent) var(--pct, 0%),
-      rgba(255, 255, 255, 0.06) var(--pct, 0%),
-      rgba(255, 255, 255, 0.06) 100%
+      rgba(244, 228, 200, 0.06) var(--pct, 0%),
+      rgba(244, 228, 200, 0.06) 100%
     );
 }
 
@@ -3863,7 +2647,7 @@ body.coachmark-open #top-strip.strip--dim {
   width: 11px;
   height: 11px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--cream);
   border: none;
   box-shadow:
     0 0 0 2px var(--accent-soft),
@@ -3878,7 +2662,7 @@ body.coachmark-open #top-strip.strip--dim {
   width: 11px;
   height: 11px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--cream);
   border: none;
   box-shadow:
     0 0 0 2px var(--accent-soft),
@@ -3890,7 +2674,7 @@ body.coachmark-open #top-strip.strip--dim {
 .mini-slider::-moz-range-track {
   height: 4px;
   border-radius: var(--r-pill);
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(244, 228, 200, 0.06);
 }
 .mini-slider::-moz-range-progress {
   height: 4px;
@@ -3922,8 +2706,8 @@ body.coachmark-open #top-strip.strip--dim {
   height: 32px;
   padding: 0 14px 0 12px;
   border-radius: var(--r-pill);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(244, 228, 200, 0.08);
+  background: rgba(244, 228, 200, 0.04);
   color: var(--text);
   font-family: var(--font);
   font-size: 12px;
@@ -3938,8 +2722,8 @@ body.coachmark-open #top-strip.strip--dim {
 }
 
 .hud-instr-btn:hover {
-  background: rgba(255, 255, 255, 0.07);
-  border-color: rgba(255, 255, 255, 0.14);
+  background: rgba(244, 228, 200, 0.07);
+  border-color: rgba(244, 228, 200, 0.14);
 }
 
 .hud-instr-btn:active {
@@ -3965,8 +2749,8 @@ body.coachmark-open #top-strip.strip--dim {
   height: 32px;
   padding: 0 14px 0 12px;
   border-radius: var(--r-pill);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(244, 228, 200, 0.08);
+  background: rgba(244, 228, 200, 0.04);
   color: var(--text);
   font-family: var(--font);
   font-size: 12px;
@@ -3980,8 +2764,8 @@ body.coachmark-open #top-strip.strip--dim {
     transform 0.12s var(--ease-spring);
 }
 .hud-session-btn:hover {
-  background: rgba(255, 255, 255, 0.07);
-  border-color: rgba(255, 255, 255, 0.14);
+  background: rgba(244, 228, 200, 0.07);
+  border-color: rgba(244, 228, 200, 0.14);
 }
 .hud-session-btn:active {
   transform: scale(0.97);
@@ -3991,33 +2775,33 @@ body.coachmark-open #top-strip.strip--dim {
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: #e2384a;
+  background: #a83a2c;
   box-shadow: 0 0 0 0 rgba(226, 56, 74, 0.4);
   transition: box-shadow 0.2s;
 }
 
 .hud-session-btn.hud-session-btn--on {
-  background: #e2384a;
-  border-color: #e2384a;
-  color: #fff;
+  background: #a83a2c;
+  border-color: #a83a2c;
+  color: var(--cream);
   box-shadow: 0 2px 12px rgba(226, 56, 74, 0.45);
-  font-family: var(--font-mono);
+  font-family: var(--font);
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.02em;
 }
 
 .hud-session-btn.hud-session-btn--on .hud-session-dot {
-  background: #fff;
+  background: var(--cream);
   animation: session-breathe 1.4s ease-in-out infinite;
 }
 
 @keyframes session-breathe {
   0%,
   100% {
-    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.7);
+    box-shadow: 0 0 0 0 rgba(244, 228, 200, 0.7);
   }
   50% {
-    box-shadow: 0 0 0 6px rgba(255, 255, 255, 0);
+    box-shadow: 0 0 0 6px rgba(244, 228, 200, 0);
   }
 }
 
@@ -4030,14 +2814,14 @@ body.coachmark-open #top-strip.strip--dim {
   height: 32px;
   padding: 3px;
   border-radius: var(--r-pill);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(244, 228, 200, 0.08);
+  background: rgba(244, 228, 200, 0.04);
   transition:
     border-color 0.15s,
     background 0.15s;
 }
 .hud-metro:hover {
-  border-color: rgba(255, 255, 255, 0.14);
+  border-color: rgba(244, 228, 200, 0.14);
 }
 
 .hud-metro.hud-metro--on {
@@ -4062,7 +2846,7 @@ body.coachmark-open #top-strip.strip--dim {
     transform 0.12s var(--ease-spring);
 }
 .hud-metro-toggle:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(244, 228, 200, 0.08);
 }
 .hud-metro-toggle:active {
   transform: scale(0.92);
@@ -4070,8 +2854,8 @@ body.coachmark-open #top-strip.strip--dim {
 
 .hud-metro-toggle--on {
   background: var(--accent);
-  color: #fff;
-  box-shadow: 0 2px 8px var(--accent-glow);
+  color: var(--ink);
+  box-shadow: none;
 }
 .hud-metro-toggle--on:hover {
   background: var(--accent);
@@ -4099,10 +2883,10 @@ body.coachmark-open #top-strip.strip--dim {
 }
 .hud-metro-beat--down {
   animation: metro-tick-down 240ms ease-out;
-  background: #fff;
+  background: var(--cream);
 }
 .hud-metro-toggle--on .hud-metro-beat {
-  background: #fff;
+  background: var(--cream);
 }
 
 @keyframes metro-tick {
@@ -4145,7 +2929,7 @@ body.coachmark-open #top-strip.strip--dim {
   font-weight: 500;
   line-height: 1;
   cursor: pointer;
-  border-radius: 6px;
+  border-radius: 3px;
   transition:
     color 0.12s,
     background 0.12s,
@@ -4153,7 +2937,7 @@ body.coachmark-open #top-strip.strip--dim {
 }
 .hud-metro-step:hover {
   color: var(--text);
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(244, 228, 200, 0.08);
 }
 .hud-metro-step:active {
   transform: scale(0.9);
@@ -4162,7 +2946,7 @@ body.coachmark-open #top-strip.strip--dim {
 .hud-metro-bpm {
   min-width: 28px;
   text-align: center;
-  font-family: var(--font-mono);
+  font-family: var(--font);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
   color: var(--text);
@@ -4179,8 +2963,8 @@ body.coachmark-open #top-strip.strip--dim {
   height: 32px;
   padding: 0 14px 0 12px;
   border-radius: var(--r-pill);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(244, 228, 200, 0.08);
+  background: rgba(244, 228, 200, 0.04);
   color: var(--text);
   font-family: var(--font);
   font-size: 12px;
@@ -4202,7 +2986,7 @@ body.coachmark-open #top-strip.strip--dim {
   inset: -3px;
   border-radius: calc(var(--r-pill) + 3px);
   padding: 2px;
-  background: conic-gradient(#fff var(--loop-progress), rgba(255, 255, 255, 0.18) 0deg);
+  background: conic-gradient(var(--cream) var(--loop-progress), rgba(244, 228, 200, 0.18) 0deg);
   -webkit-mask:
     linear-gradient(#000 0 0) content-box,
     linear-gradient(#000 0 0);
@@ -4216,8 +3000,8 @@ body.coachmark-open #top-strip.strip--dim {
 }
 
 .hud-loop-btn:hover {
-  background: rgba(255, 255, 255, 0.07);
-  border-color: rgba(255, 255, 255, 0.14);
+  background: rgba(244, 228, 200, 0.07);
+  border-color: rgba(244, 228, 200, 0.14);
 }
 
 .hud-loop-btn:active {
@@ -4239,35 +3023,35 @@ body.coachmark-open #top-strip.strip--dim {
 }
 
 .hud-loop-btn[data-loop-state="recording"] {
-  background: #e2384a;
-  border-color: #e2384a;
-  color: #fff;
+  background: #a83a2c;
+  border-color: #a83a2c;
+  color: var(--cream);
   box-shadow: 0 2px 12px rgba(226, 56, 74, 0.45);
   animation: loop-pulse 0.9s ease-in-out infinite;
 }
 .hud-loop-btn[data-loop-state="recording"] .hud-loop-icon {
-  color: #fff;
+  color: var(--cream);
 }
 
 .hud-loop-btn[data-loop-state="playing"] {
   background: var(--accent);
   border-color: var(--accent);
-  color: #fff;
-  box-shadow: 0 2px 10px var(--accent-glow);
+  color: var(--ink);
+  box-shadow: none;
 }
 .hud-loop-btn[data-loop-state="playing"] .hud-loop-icon {
-  color: #fff;
+  color: var(--ink);
 }
 
 .hud-loop-btn[data-loop-state="overdubbing"] {
-  background: #f59e0b;
-  border-color: #f59e0b;
-  color: #fff;
+  background: #c9822e;
+  border-color: #c9822e;
+  color: var(--ink);
   box-shadow: 0 2px 12px rgba(245, 158, 11, 0.45);
   animation: loop-pulse 0.9s ease-in-out infinite;
 }
 .hud-loop-btn[data-loop-state="overdubbing"] .hud-loop-icon {
-  color: #fff;
+  color: var(--ink);
 }
 .hud-loop-btn[data-loop-state="overdubbing"]::before {
   content: "";
@@ -4275,7 +3059,7 @@ body.coachmark-open #top-strip.strip--dim {
   inset: -3px;
   border-radius: calc(var(--r-pill) + 3px);
   padding: 2px;
-  background: conic-gradient(#fff var(--loop-progress), rgba(255, 255, 255, 0.18) 0deg);
+  background: conic-gradient(var(--cream) var(--loop-progress), rgba(244, 228, 200, 0.18) 0deg);
   -webkit-mask:
     linear-gradient(#000 0 0) content-box,
     linear-gradient(#000 0 0);
@@ -4306,8 +3090,8 @@ body.coachmark-open #top-strip.strip--dim {
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(244, 228, 200, 0.1);
+  background: rgba(244, 228, 200, 0.04);
   color: var(--text-muted);
   display: inline-flex;
   align-items: center;
@@ -4323,7 +3107,7 @@ body.coachmark-open #top-strip.strip--dim {
 .hud-loop-save:hover,
 .hud-loop-undo:hover {
   color: var(--text);
-  background: rgba(255, 255, 255, 0.09);
+  background: rgba(244, 228, 200, 0.09);
 }
 .hud-loop-clear:active,
 .hud-loop-save:active,
@@ -4346,13 +3130,13 @@ body.coachmark-open #top-strip.strip--dim {
    and interactive things are outlined. What it must NOT do is carry accent
    chrome — the play button is the only element allowed to be loud. */
 .speed-chip {
-  font-family: var(--font-mono);
+  font-family: var(--font);
   font-size: 10.5px;
   font-variant-numeric: tabular-nums;
   color: var(--text-muted);
   /* Fixed, and sized for the widest label formatSpeed() emits ("0.25x") plus
      padding, so cycling never resizes the box and shoves the HUD sideways. */
-  width: 6.5ch;
+  width: 3.3em;
   flex-shrink: 0;
   text-align: center;
   letter-spacing: 0.02em;
@@ -4361,7 +3145,7 @@ body.coachmark-open #top-strip.strip--dim {
   /* Same outline weight as .hud-loop-btn — enough to read as a control and to
      hold its own edge against the volume slider next to it, quiet enough to
      disappear into the bar at rest. */
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(244, 228, 200, 0.08);
   border-radius: var(--r-pill);
   cursor: pointer;
   transition:
@@ -4370,8 +3154,8 @@ body.coachmark-open #top-strip.strip--dim {
     color 0.12s ease;
 }
 .speed-chip:hover {
-  background: rgba(255, 255, 255, 0.07);
-  border-color: rgba(255, 255, 255, 0.16);
+  background: rgba(244, 228, 200, 0.07);
+  border-color: rgba(244, 228, 200, 0.16);
   color: var(--text);
 }
 .speed-chip:active {
@@ -4409,7 +3193,7 @@ body.coachmark-open #top-strip.strip--dim {
   font-weight: 500;
   line-height: 1;
   cursor: pointer;
-  border-radius: 6px;
+  border-radius: 3px;
   transition:
     color 0.12s,
     background 0.12s,
@@ -4417,7 +3201,7 @@ body.coachmark-open #top-strip.strip--dim {
 }
 .hud-transpose-step:hover:not(:disabled) {
   color: var(--text);
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(244, 228, 200, 0.08);
 }
 .hud-transpose-step:active:not(:disabled) {
   transform: scale(0.9);
@@ -4433,16 +3217,16 @@ body.coachmark-open #top-strip.strip--dim {
 
 .hud-transpose-val {
   /* Fixed at the widest label ("−12") so stepping never resizes the HUD. */
-  width: 3ch;
+  width: 2.15em;
   padding: 3px 0;
   text-align: center;
-  font-family: var(--font-mono);
+  font-family: var(--font);
   font-size: 10.5px;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.02em;
   color: var(--text-muted);
   background: none;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(244, 228, 200, 0.08);
   border-radius: var(--r-pill);
   cursor: pointer;
   transition:
@@ -4451,8 +3235,8 @@ body.coachmark-open #top-strip.strip--dim {
     color 0.12s ease;
 }
 .hud-transpose-val:hover {
-  background: rgba(255, 255, 255, 0.07);
-  border-color: rgba(255, 255, 255, 0.16);
+  background: rgba(244, 228, 200, 0.07);
+  border-color: rgba(244, 228, 200, 0.16);
   color: var(--text);
 }
 .hud-transpose-val:active {
@@ -4514,14 +3298,12 @@ body.coachmark-open #top-strip.strip--dim {
   /* Symmetric padding — the close button is absolute and sits inside the
      top-right corner without stealing space from any row. */
   padding: 13px 16px 14px;
-  background: rgba(8, 8, 16, 0.82);
+  background: rgba(22, 16, 12, 0.94);
   border: 1px solid var(--border);
-  border-radius: 12px;
-  backdrop-filter: blur(28px) saturate(150%);
-  -webkit-backdrop-filter: blur(28px) saturate(150%);
+  border-radius: 3px;
   box-shadow:
     0 12px 32px rgba(0, 0, 0, 0.45),
-    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    inset 0 1px 0 rgba(244, 228, 200, 0.05);
   pointer-events: auto;
 }
 
@@ -4538,12 +3320,12 @@ body.coachmark-open #top-strip.strip--dim {
 }
 
 .kh-label {
-  font-size: 8.5px;
-  font-weight: 600;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
   color: var(--text-dim);
   line-height: 1;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-style: italic;
+  font-weight: 400;
 }
 
 .kh-keys {
@@ -4571,7 +3353,7 @@ body.coachmark-open #top-strip.strip--dim {
   height: 16px;
   padding: 0 6px;
   margin-left: 5px;
-  font-family: var(--font-mono);
+  font-family: var(--font);
   font-size: 9.5px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -4579,7 +3361,7 @@ body.coachmark-open #top-strip.strip--dim {
   color: var(--accent);
   background: var(--accent-soft);
   border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
-  border-radius: 4px;
+  border-radius: 3px;
 }
 
 /* Shortcuts: wrapped row of small chord chips, each chip = one or more
@@ -4624,16 +3406,17 @@ body.coachmark-open #top-strip.strip--dim {
   min-width: 19px;
   height: 19px;
   padding: 0 5px;
-  font-family: var(--font-mono);
+  font-family: var(--font);
+  font-variant-numeric: tabular-nums;
   font-size: 10.5px;
   font-weight: 500;
   color: var(--text);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02));
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: linear-gradient(180deg, rgba(244, 228, 200, 0.07), rgba(244, 228, 200, 0.02));
+  border: 1px solid rgba(244, 228, 200, 0.1);
   border-bottom-width: 2px;
-  border-radius: 5px;
+  border-radius: 3px;
   letter-spacing: 0.02em;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  box-shadow: inset 0 1px 0 rgba(244, 228, 200, 0.04);
   transition:
     background 0.18s ease,
     border-color 0.18s ease;
@@ -4653,7 +3436,7 @@ body.coachmark-open #top-strip.strip--dim {
 
 #key-hint:hover .kh-keys kbd,
 #key-hint:hover .kh-combo kbd {
-  border-color: rgba(255, 255, 255, 0.14);
+  border-color: rgba(244, 228, 200, 0.14);
 }
 
 /* Clickable cap — thin wrapper around a <kbd> glyph that turns it into a real
@@ -4671,17 +3454,17 @@ body.coachmark-open #top-strip.strip--dim {
   font: inherit;
   line-height: 0;
   cursor: pointer;
-  border-radius: 5px;
+  border-radius: 3px;
   -webkit-tap-highlight-color: transparent;
 }
 .kh-keys .kh-cap-btn:hover kbd {
-  border-color: rgba(255, 255, 255, 0.22);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.04));
+  border-color: rgba(244, 228, 200, 0.22);
+  background: linear-gradient(180deg, rgba(244, 228, 200, 0.11), rgba(244, 228, 200, 0.04));
 }
 .kh-keys .kh-cap-btn:active kbd {
   transform: translateY(1px);
   border-bottom-width: 1px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.08));
+  background: linear-gradient(180deg, rgba(244, 228, 200, 0.04), rgba(244, 228, 200, 0.08));
 }
 .kh-keys .kh-cap-btn:focus-visible {
   outline: none;
@@ -4708,7 +3491,7 @@ body.coachmark-open #top-strip.strip--dim {
   height: 18px;
   margin-left: auto;
   padding: 0;
-  border-radius: 4px;
+  border-radius: 3px;
   border: 0;
   background: transparent;
   color: var(--text-muted);
@@ -4729,7 +3512,7 @@ body.coachmark-open #top-strip.strip--dim {
 .kh-close:focus-visible {
   opacity: 1;
   color: var(--text);
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(244, 228, 200, 0.06);
   outline: none;
 }
 
@@ -4742,11 +3525,9 @@ body.coachmark-open #top-strip.strip--dim {
   display: none;
   align-items: center;
   justify-content: center;
-  border-radius: 8px;
+  border-radius: 3px;
   border: 1px solid var(--border);
-  background: rgba(7, 7, 15, 0.78);
-  backdrop-filter: blur(20px) saturate(150%);
-  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  background: rgba(21, 15, 11, 0.94);
   color: var(--text-dim);
   pointer-events: auto;
   cursor: pointer;
@@ -4817,10 +3598,6 @@ body.coachmark-open #top-strip.strip--dim {
 }
 
 body.is-touch #kbd-resizer,
-body.canvas-hidden #kbd-resizer {
-  display: none;
-}
-
 #kbd-resizer::before {
   content: "";
   position: absolute;
@@ -4841,8 +3618,8 @@ body.canvas-hidden #kbd-resizer {
   position: relative;
   width: 42px;
   height: 4px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
+  border-radius: 3px;
+  background: rgba(244, 228, 200, 0.08);
   transition:
     background 0.18s,
     transform 0.18s;
@@ -4855,7 +3632,7 @@ body.canvas-hidden #kbd-resizer {
 
 #kbd-resizer.kbd-resizer--active .kbd-resizer-grip {
   background: var(--accent);
-  box-shadow: 0 0 10px var(--accent-glow);
+  box-shadow: none;
 }
 
 /* ─────────────────────────────────────────
@@ -4872,14 +3649,12 @@ body.canvas-hidden #kbd-resizer {
   max-height: min(60vh, 520px);
   display: flex;
   flex-direction: column;
-  background: rgba(10, 10, 18, 0.96);
-  backdrop-filter: blur(32px) saturate(150%);
-  -webkit-backdrop-filter: blur(32px) saturate(150%);
+  background: rgba(24, 18, 12, 0.96);
   border: 1px solid var(--border-hi);
   border-radius: var(--r-lg);
   box-shadow:
     0 20px 48px rgba(0, 0, 0, 0.55),
-    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    inset 0 1px 0 rgba(244, 228, 200, 0.04);
   opacity: 0;
   transform: translateY(-6px);
   pointer-events: none;
@@ -4908,11 +3683,11 @@ body.canvas-hidden #kbd-resizer {
 }
 
 .panel-label {
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
   color: var(--text-dim);
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-style: italic;
+  font-weight: 400;
 }
 
 .panel-close-btn {
@@ -4933,7 +3708,7 @@ body.canvas-hidden #kbd-resizer {
 
 .panel-close-btn:hover {
   color: var(--text);
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(244, 228, 200, 0.06);
 }
 
 .panel-items {
@@ -4970,7 +3745,7 @@ body.canvas-hidden #kbd-resizer {
 
 .panel-load-btn:hover {
   color: var(--text);
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(244, 228, 200, 0.05);
   border-color: var(--border-hi);
 }
 
@@ -5063,7 +3838,7 @@ body.canvas-hidden #kbd-resizer {
 .ts-popover,
 .ts-popover * {
   scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
+  scrollbar-color: rgba(244, 228, 200, 0.14) transparent;
 }
 
 .scroll-surface::-webkit-scrollbar,
@@ -5088,8 +3863,8 @@ body.canvas-hidden #kbd-resizer {
 #post-session-modal .modal-scroll::-webkit-scrollbar-thumb,
 .ts-popover::-webkit-scrollbar-thumb,
 .ts-popover *::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.1);
-  border-radius: 999px;
+  background: rgba(244, 228, 200, 0.1);
+  border-radius: 3px;
   /* Inset border = padding around the thumb so it doesn't kiss the edges. */
   border: 2px solid transparent;
   background-clip: padding-box;
@@ -5101,7 +3876,7 @@ body.canvas-hidden #kbd-resizer {
 #post-session-modal .modal-scroll::-webkit-scrollbar-thumb:hover,
 .ts-popover::-webkit-scrollbar-thumb:hover,
 .ts-popover *::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.22);
+  background: rgba(244, 228, 200, 0.22);
   background-clip: padding-box;
 }
 
@@ -5131,7 +3906,7 @@ body.canvas-hidden #kbd-resizer {
 }
 
 .instrument-item:hover {
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(244, 228, 200, 0.05);
 }
 
 .instrument-item-dot {
@@ -5145,7 +3920,7 @@ body.canvas-hidden #kbd-resizer {
 
 .instrument-item--on .instrument-item-dot {
   background: var(--accent);
-  box-shadow: 0 0 8px var(--accent-glow);
+  box-shadow: none;
 }
 
 .instrument-item-body {
@@ -5213,7 +3988,7 @@ body.canvas-hidden #kbd-resizer {
 }
 
 .track-item:hover {
-  background: rgba(255, 255, 255, 0.03);
+  background: rgba(244, 228, 200, 0.03);
 }
 
 .track-swatch {
@@ -5270,7 +4045,7 @@ body.canvas-hidden #kbd-resizer {
   position: absolute;
   inset: 0;
   border-radius: var(--r-pill);
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(244, 228, 200, 0.08);
   transition: background 0.2s;
   pointer-events: none;
 }
@@ -5283,7 +4058,7 @@ body.canvas-hidden #kbd-resizer {
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.28);
+  background: rgba(244, 228, 200, 0.28);
   transition:
     transform 0.2s var(--ease-spring),
     background 0.2s;
@@ -5296,7 +4071,7 @@ body.canvas-hidden #kbd-resizer {
 
 .track-toggle:checked + .toggle-track::after {
   transform: translateX(12px);
-  background: #fff;
+  background: var(--cream);
 }
 
 .track-item:has(.track-toggle:not(:checked)) .track-name,
@@ -5330,9 +4105,7 @@ body.canvas-hidden #kbd-resizer {
 }
 
 #export-modal.open {
-  background: rgba(4, 4, 10, 0.7);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: rgba(18, 12, 8, 0.7);
   pointer-events: auto;
 }
 
@@ -5347,7 +4120,7 @@ body.canvas-hidden #kbd-resizer {
   max-width: 100%;
   box-shadow:
     0 32px 80px rgba(0, 0, 0, 0.75),
-    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    inset 0 1px 0 rgba(244, 228, 200, 0.05);
   opacity: 0;
   transform: scale(0.94) translateY(8px);
   transition:
@@ -5386,9 +4159,7 @@ body.canvas-hidden #kbd-resizer {
 /* Settings phase */
 
 .export-card-title {
-  font-size: 17px;
-  font-weight: 600;
-  letter-spacing: -0.03em;
+  font: 400 26px / 1.15 var(--font-display);
   color: var(--text);
   margin-bottom: 3px;
 }
@@ -5397,7 +4168,7 @@ body.canvas-hidden #kbd-resizer {
 .fps-group {
   display: flex;
   gap: 3px;
-  background: rgba(255, 255, 255, 0.04);
+  background: rgba(244, 228, 200, 0.04);
   border: 1px solid var(--border);
   border-radius: var(--r-md);
   padding: 3px;
@@ -5413,7 +4184,7 @@ body.canvas-hidden #kbd-resizer {
   font-size: 11px;
   font-weight: 500;
   padding: 4px 10px;
-  border-radius: 6px;
+  border-radius: 3px;
   border: none;
   background: transparent;
   color: var(--text-muted);
@@ -5426,13 +4197,13 @@ body.canvas-hidden #kbd-resizer {
 
 .fps-btn:hover {
   color: var(--text);
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(244, 228, 200, 0.06);
 }
 
 .fps-btn.fps-btn--on {
   background: var(--accent);
-  color: #fff;
-  box-shadow: 0 2px 8px var(--accent-glow);
+  color: var(--ink);
+  box-shadow: none;
 }
 
 .fps-btn.fps-btn--on:hover {
@@ -5458,7 +4229,7 @@ body.canvas-hidden #kbd-resizer {
   display: inline-flex;
   gap: 2px;
   padding: 3px;
-  background: rgba(255, 255, 255, 0.04);
+  background: rgba(244, 228, 200, 0.04);
   border: 1px solid var(--border);
   border-radius: var(--r-pill);
 }
@@ -5481,7 +4252,7 @@ body.canvas-hidden #kbd-resizer {
 }
 .export-tab--on {
   color: var(--text);
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(244, 228, 200, 0.1);
 }
 .export-close {
   margin-left: auto;
@@ -5500,7 +4271,7 @@ body.canvas-hidden #kbd-resizer {
 }
 .export-close:hover {
   color: var(--text);
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(244, 228, 200, 0.08);
 }
 .export-close svg {
   display: block;
@@ -5538,7 +4309,7 @@ body.canvas-hidden #kbd-resizer {
   place-items: center;
   border-radius: var(--r-md);
   background:
-    radial-gradient(60% 60% at 50% 40%, rgba(255, 255, 255, 0.035), transparent),
+    radial-gradient(60% 60% at 50% 40%, rgba(244, 228, 200, 0.035), transparent),
     rgba(0, 0, 0, 0.35);
   border: 1px solid var(--border);
 }
@@ -5580,7 +4351,7 @@ body.canvas-hidden #kbd-resizer {
   flex-direction: column;
   gap: 2px;
   font-size: 11px;
-  font-family: var(--font-mono);
+  font-family: var(--font);
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.02em;
   color: var(--text-muted);
@@ -5617,7 +4388,8 @@ body.canvas-hidden #kbd-resizer {
 }
 .export-file-name {
   max-width: 100%;
-  font-family: var(--font-mono);
+  font-family: var(--font);
+  font-variant-numeric: tabular-nums;
   font-size: 11.5px;
   letter-spacing: 0.02em;
   color: var(--text-muted);
@@ -5657,12 +4429,12 @@ body.canvas-hidden #kbd-resizer {
   transition: opacity 0.2s;
 }
 .export-row-label {
-  font-size: 11px;
-  font-weight: 500;
   line-height: 16px;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
   color: var(--text-muted);
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-style: italic;
+  font-weight: 400;
 }
 .export-row-note {
   font-size: 11px;
@@ -5713,7 +4485,7 @@ body.canvas-hidden #kbd-resizer {
   width: 26px;
   height: 15px;
   border-radius: var(--r-pill);
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(244, 228, 200, 0.12);
   transition: background 0.18s;
 }
 .export-toggle-knob::after {
@@ -5724,7 +4496,7 @@ body.canvas-hidden #kbd-resizer {
   width: 11px;
   height: 11px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--cream);
   opacity: 0.7;
   transition:
     transform 0.18s var(--ease-spring),
@@ -5756,7 +4528,7 @@ body.canvas-hidden #kbd-resizer {
   font-family: var(--font);
   border: 1px solid var(--border);
   border-radius: var(--r-md);
-  background: rgba(255, 255, 255, 0.03);
+  background: rgba(244, 228, 200, 0.03);
   color: var(--text-muted);
   cursor: pointer;
   transition:
@@ -5774,10 +4546,7 @@ body.canvas-hidden #kbd-resizer {
   background: var(--accent-soft);
 }
 .export-choice-title {
-  font-size: 12.5px;
-  font-weight: 600;
-  line-height: 16px;
-  letter-spacing: -0.01em;
+  font: 400 18px / 1.15 var(--font-display);
 }
 .export-choice-hint {
   font-size: 11px;
@@ -5794,7 +4563,7 @@ body.canvas-hidden #kbd-resizer {
   padding: 3px 0;
   border: 1px solid var(--border);
   border-radius: var(--r-md);
-  background: rgba(255, 255, 255, 0.02);
+  background: rgba(244, 228, 200, 0.02);
 }
 .export-kv-row {
   height: 45px;
@@ -5808,16 +4577,16 @@ body.canvas-hidden #kbd-resizer {
   border-top: 1px solid var(--border);
 }
 .export-kv-k {
-  font-size: 11px;
-  font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
   color: var(--text-dim);
   white-space: nowrap;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-style: italic;
+  font-weight: 400;
 }
 .export-kv-v {
   min-width: 0;
-  font-family: var(--font-mono);
+  font-family: var(--font);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
   color: var(--text);
@@ -5922,7 +4691,7 @@ body.canvas-hidden #kbd-resizer {
     height: 4px;
     margin: 0 auto 12px;
     border-radius: var(--r-pill);
-    background: rgba(255, 255, 255, 0.18);
+    background: rgba(244, 228, 200, 0.18);
   }
   #export-modal.open .export-card {
     transform: translateY(0);
@@ -5957,7 +4726,7 @@ body.canvas-hidden #kbd-resizer {
   padding: 8px 16px;
   border-radius: var(--r-md);
   border: 1px solid var(--border);
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(244, 228, 200, 0.05);
   color: var(--text-muted);
   cursor: pointer;
   transition:
@@ -5969,25 +4738,25 @@ body.canvas-hidden #kbd-resizer {
 
 .modal-btn:hover {
   color: var(--text);
-  background: rgba(255, 255, 255, 0.09);
+  background: rgba(244, 228, 200, 0.09);
   border-color: var(--border-hi);
 }
 
 .modal-btn--accent {
   background: var(--accent);
   border-color: transparent;
-  color: #fff;
+  color: var(--ink);
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  box-shadow: 0 2px 12px var(--accent-glow);
+  box-shadow: none;
 }
 
 .modal-btn--accent:hover {
   background: var(--accent);
   filter: brightness(1.12);
   border-color: transparent;
-  color: #fff;
+  color: var(--ink);
 }
 
 /* Progress phase */
@@ -6001,7 +4770,7 @@ body.canvas-hidden #kbd-resizer {
 .export-spinner {
   width: 28px;
   height: 28px;
-  border: 2px solid rgba(255, 255, 255, 0.06);
+  border: 2px solid rgba(244, 228, 200, 0.06);
   border-top-color: var(--accent);
   border-radius: 50%;
   animation: spin 0.65s linear infinite;
@@ -6018,7 +4787,7 @@ body.canvas-hidden #kbd-resizer {
   position: relative;
   width: 100%;
   height: 4px;
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(244, 228, 200, 0.06);
   border-radius: var(--r-pill);
   overflow: hidden;
 }
@@ -6034,7 +4803,7 @@ body.canvas-hidden #kbd-resizer {
   );
   border-radius: var(--r-pill);
   transition: width 0.25s var(--ease-out);
-  box-shadow: 0 0 8px var(--accent-glow);
+  box-shadow: none;
   overflow: hidden;
 }
 
@@ -6047,7 +4816,7 @@ body.canvas-hidden #kbd-resizer {
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(255, 255, 255, 0.25) 50%,
+    rgba(244, 228, 200, 0.25) 50%,
     transparent 100%
   );
   transform: translateX(-100%);
@@ -6170,9 +4939,7 @@ body.canvas-hidden #kbd-resizer {
 }
 
 #post-session-modal.open {
-  background: rgba(4, 4, 10, 0.7);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: rgba(18, 12, 8, 0.7);
   pointer-events: auto;
 }
 
@@ -6184,7 +4951,7 @@ body.canvas-hidden #kbd-resizer {
   width: 400px;
   box-shadow:
     0 32px 80px rgba(0, 0, 0, 0.75),
-    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    inset 0 1px 0 rgba(244, 228, 200, 0.05);
   opacity: 0;
   transform: scale(0.94) translateY(8px);
   transition:
@@ -6225,7 +4992,7 @@ body.canvas-hidden #kbd-resizer {
   padding: 14px 14px;
   border-radius: var(--r-md);
   border: 1px solid var(--border);
-  background: rgba(255, 255, 255, 0.03);
+  background: rgba(244, 228, 200, 0.03);
   color: var(--text);
   text-align: left;
   cursor: pointer;
@@ -6237,7 +5004,7 @@ body.canvas-hidden #kbd-resizer {
 }
 
 .post-session-option:hover {
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(244, 228, 200, 0.06);
   border-color: var(--border-hi);
 }
 
@@ -6265,7 +5032,7 @@ body.canvas-hidden #kbd-resizer {
   width: 32px;
   height: 32px;
   border-radius: var(--r-md);
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(244, 228, 200, 0.05);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -6274,7 +5041,7 @@ body.canvas-hidden #kbd-resizer {
 
 .post-session-option--primary .post-session-option-icon {
   background: var(--accent);
-  color: #fff;
+  color: var(--ink);
 }
 
 .post-session-option--muted .post-session-option-icon {
@@ -6290,10 +5057,8 @@ body.canvas-hidden #kbd-resizer {
 }
 
 .post-session-option-title {
-  font-size: 13px;
-  font-weight: 600;
+  font: 400 19px / 1.15 var(--font-display);
   color: inherit;
-  letter-spacing: -0.01em;
 }
 
 .post-session-option-sub {
@@ -6303,11 +5068,12 @@ body.canvas-hidden #kbd-resizer {
 }
 
 .post-session-option-sub code {
-  font-family: var(--font-mono);
+  font-family: var(--font);
+  font-variant-numeric: tabular-nums;
   font-size: 10.5px;
   padding: 0 4px;
   border-radius: 3px;
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(244, 228, 200, 0.06);
 }
 
 /* ─────────────────────────────────────────
@@ -6331,9 +5097,7 @@ body.canvas-hidden #kbd-resizer {
 }
 
 #midi-picker-modal.open {
-  background: rgba(4, 4, 10, 0.7);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: rgba(18, 12, 8, 0.7);
   pointer-events: auto;
 }
 
@@ -6350,7 +5114,7 @@ body.canvas-hidden #kbd-resizer {
   gap: 18px;
   box-shadow:
     0 32px 80px rgba(0, 0, 0, 0.75),
-    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    inset 0 1px 0 rgba(244, 228, 200, 0.05);
   opacity: 0;
   transform: scale(0.96) translateY(8px);
   pointer-events: none;
@@ -6373,10 +5137,8 @@ body.canvas-hidden #kbd-resizer {
 }
 
 .midi-picker-title {
+  font: 400 26px / 1.15 var(--font-display);
   margin: 0;
-  font-size: 18px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
   color: var(--text);
 }
 
@@ -6394,9 +5156,9 @@ body.canvas-hidden #kbd-resizer {
   width: 28px;
   height: 28px;
   flex-shrink: 0;
-  border-radius: 8px;
+  border-radius: 3px;
   border: 1px solid var(--border);
-  background: rgba(255, 255, 255, 0.03);
+  background: rgba(244, 228, 200, 0.03);
   color: var(--text-muted);
   cursor: pointer;
   transition:
@@ -6406,7 +5168,7 @@ body.canvas-hidden #kbd-resizer {
 }
 
 .midi-picker-close:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(244, 228, 200, 0.08);
   border-color: var(--border-hi);
   color: var(--text);
 }
@@ -6421,7 +5183,7 @@ body.canvas-hidden #kbd-resizer {
   padding: 28px 18px;
   border-radius: var(--r-lg);
   border: 1.5px dashed var(--border-hi);
-  background: rgba(255, 255, 255, 0.02);
+  background: rgba(244, 228, 200, 0.02);
   color: var(--text);
   font: inherit;
   cursor: pointer;
@@ -6437,7 +5199,7 @@ body.canvas-hidden #kbd-resizer {
 }
 
 .midi-picker-drop:hover {
-  background: rgba(255, 255, 255, 0.045);
+  background: rgba(244, 228, 200, 0.045);
   border-color: var(--accent);
 }
 
@@ -6456,8 +5218,7 @@ body.canvas-hidden #kbd-resizer {
 }
 
 .midi-picker-drop-title {
-  font-size: 14px;
-  font-weight: 600;
+  font: 400 19px / 1.15 var(--font-display);
   color: var(--text);
 }
 
@@ -6467,191 +5228,16 @@ body.canvas-hidden #kbd-resizer {
 }
 
 .midi-picker-section-label {
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
   color: var(--text-muted);
   margin-bottom: 10px;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-style: italic;
+  font-weight: 400;
 }
 
 .midi-picker-samples-mount {
   display: contents;
-}
-
-/* ─────────────────────────────────────────
-   LEARN — COMING SOON
-───────────────────────────────────────── */
-
-.learn-soon {
-  position: absolute;
-  inset: 0;
-  pointer-events: auto;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--text);
-  background: var(--bg);
-  overflow: hidden;
-  z-index: 5;
-  isolation: isolate;
-  animation: learn-soon-fade 0.6s var(--ease-out);
-}
-
-@keyframes learn-soon-fade {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-/* Slow drifting aurora — single accent + a hint of cool to keep it from
-   reading as a flat orange wash. Soft, deliberate motion (no shimmer, no
-   sparkle) — the page should feel like it's holding its breath. */
-.learn-soon__aurora {
-  position: absolute;
-  inset: -25%;
-  pointer-events: none;
-  z-index: 0;
-  background:
-    radial-gradient(
-      720px 460px at 50% 30%,
-      color-mix(in srgb, var(--accent) 18%, transparent),
-      transparent 60%
-    ),
-    radial-gradient(560px 360px at 30% 70%, rgba(120, 140, 255, 0.1), transparent 60%);
-  filter: blur(2px) saturate(1.1);
-  animation: learn-soon-drift 18s ease-in-out infinite alternate;
-}
-
-@keyframes learn-soon-drift {
-  0% {
-    transform: translate(-1.5%, -1%) scale(1);
-  }
-  100% {
-    transform: translate(1.5%, 1.5%) scale(1.06);
-  }
-}
-
-/* Faint film-grain so the gradients don't read as banded on flat displays. */
-.learn-soon__grain {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 1;
-  opacity: 0.05;
-  mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='3'/></filter><rect width='100%' height='100%' filter='url(%23n)' opacity='0.7'/></svg>");
-}
-
-.learn-soon__center {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: 18px;
-  padding: 32px 24px;
-  max-width: 540px;
-  animation: learn-soon-rise 0.8s var(--ease-out) both;
-}
-
-@keyframes learn-soon-rise {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-/* "Coming soon" pill — pulsing dot + label inside an accented chip. Intentional
-   noun-pill, not a progress indicator: the static border + filled label removes
-   any "this is loading" ambiguity. The ring on the dot is the only motion cue. */
-.learn-soon__badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  padding: 6px 14px 6px 12px;
-  margin-bottom: 6px;
-  border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--accent) 38%, transparent);
-  background: color-mix(in srgb, var(--accent) 14%, transparent);
-}
-
-.learn-soon__badge-text {
-  font: 600 11px / 1 var(--font);
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--accent);
-}
-
-.learn-soon__pulse {
-  position: relative;
-  width: 7px;
-  height: 7px;
-  flex-shrink: 0;
-}
-
-.learn-soon__pulse-dot {
-  position: absolute;
-  inset: 0;
-  border-radius: 999px;
-  background: var(--accent);
-  box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 60%, transparent);
-}
-
-.learn-soon__pulse-ring {
-  position: absolute;
-  inset: 0;
-  border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--accent) 70%, transparent);
-  animation: learn-soon-pulse 2.6s ease-out infinite;
-}
-
-@keyframes learn-soon-pulse {
-  0% {
-    transform: scale(1);
-    opacity: 0.9;
-  }
-  80%,
-  100% {
-    transform: scale(5);
-    opacity: 0;
-  }
-}
-
-.learn-soon__title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-weight: 400;
-  font-size: clamp(48px, 8vw, 88px);
-  letter-spacing: -0.02em;
-  line-height: 0.96;
-  color: var(--text);
-}
-
-.learn-soon__title em {
-  font-style: italic;
-  color: var(--accent);
-}
-
-.learn-soon__sub {
-  margin: 0;
-  font: 400 14px / 1.55 var(--font);
-  color: var(--text-muted);
-  max-width: 440px;
-}
-
-@media (max-width: 640px) {
-  .learn-soon__center {
-    padding: 24px 18px;
-    gap: 14px;
-  }
 }
 
 /* ─────────────────────────────────────────
@@ -6664,8 +5250,7 @@ body.canvas-hidden #kbd-resizer {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(6, 6, 14, 0.88);
-  backdrop-filter: blur(10px);
+  background: rgba(20, 14, 10, 0.94);
   z-index: 50;
   pointer-events: auto;
   animation: fade-in 0.2s ease;
@@ -6681,7 +5266,7 @@ body.canvas-hidden #kbd-resizer {
 .loading-spinner {
   width: 28px;
   height: 28px;
-  border: 2px solid rgba(255, 255, 255, 0.05);
+  border: 2px solid rgba(244, 228, 200, 0.05);
   border-top-color: var(--accent);
   border-radius: 50%;
   animation: spin 0.6s linear infinite;
@@ -6706,15 +5291,13 @@ body.canvas-hidden #kbd-resizer {
   gap: 8px;
   max-width: 320px;
   padding: 10px 14px;
-  background: rgba(10, 12, 22, 0.92);
+  background: rgba(24, 18, 12, 0.94);
   border: 1px solid var(--red-border);
   color: var(--red-text);
-  backdrop-filter: blur(24px) saturate(150%);
-  -webkit-backdrop-filter: blur(24px) saturate(150%);
-  border-radius: 12px;
+  border-radius: 3px;
   box-shadow:
     0 14px 36px rgba(0, 0, 0, 0.45),
-    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    inset 0 1px 0 rgba(244, 228, 200, 0.04);
   font-size: 12.5px;
   font-weight: 500;
   line-height: 1.35;
@@ -6725,7 +5308,7 @@ body.canvas-hidden #kbd-resizer {
 
 .toast--success {
   border-color: rgba(52, 211, 153, 0.32);
-  color: #a5f3d0;
+  color: #c4d6ab;
 }
 
 .toast::before {
@@ -6775,9 +5358,6 @@ body.canvas-hidden #kbd-resizer {
 
 @media (prefers-reduced-motion: reduce) {
   /* Kill decorative animations */
-  #dropzone::before,
-  .home-card,
-  .ts-bars span,
   #top-strip.strip--exporting .ts-record-btn svg,
   #hud.hud--playing .btn-play {
     animation: none !important;
@@ -6798,7 +5378,6 @@ body.canvas-hidden #kbd-resizer {
   .mini-slider,
   .toggle-track,
   .toggle-track::after,
-  .theme-dot,
   .ts-record-btn,
   .ts-context,
   .ts-menu,
@@ -6838,18 +5417,18 @@ body.canvas-hidden #kbd-resizer {
   .ts-mode-seg .ts-mode-label {
     display: none;
   }
+  .ts-mode-seg .ts-mode-icon {
+    display: inline-flex;
+  }
   .ts-mode-seg {
     padding: 0 8px;
     min-width: 32px;
   }
 
-  /* MIDI + theme + particle are secondary on mobile — hide until
+  /* MIDI is secondary on mobile — hide until
      the overflow-menu popover ships. Keep the instrument slot (it's a
      popover trigger already) and tracks (file-mode essential). */
-  #top-strip .ts-pill--midi,
-  #top-strip .ts-theme-btn,
-  #top-strip .ts-particle-btn,
-  #top-strip .ts-sep {
+  #top-strip .ts-pill--midi {
     display: none;
   }
 
@@ -6903,11 +5482,10 @@ body.canvas-hidden #kbd-resizer {
   /* Override the outer pill for mobile portrait dock (fixed top position,
      full-width, no blur so it reads as a header bar not a floating card). */
   #hud {
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
+    height: auto;
     box-shadow:
       0 6px 16px rgba(0, 0, 0, 0.55),
-      inset 0 1px 0 rgba(255, 255, 255, 0.045);
+      inset 0 1px 0 rgba(244, 228, 200, 0.045);
   }
   .hud-bar {
     height: auto;
@@ -7004,15 +5582,15 @@ body.canvas-hidden #kbd-resizer {
   left: 50%;
   transform: translateX(-50%) translateY(-4px);
   padding: 5px 9px;
-  background: rgba(12, 12, 20, 0.98);
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  color: var(--text);
+  background: rgba(26, 18, 12, 0.98);
+  border: 1px solid rgba(244, 228, 200, 0.09);
+  color: var(--cream);
   font-size: 11px;
   font-weight: 500;
   letter-spacing: 0.01em;
   white-space: nowrap;
   max-width: 80vw;
-  border-radius: 6px;
+  border-radius: 3px;
   box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45);
   opacity: 0;
   pointer-events: none;
@@ -7088,16 +5666,14 @@ body.canvas-hidden #kbd-resizer {
   .hud-bar {
     height: 48px;
     padding: 0 12px;
-    border-radius: 18px;
+    border-radius: 3px;
     /* Same rationale as portrait: opaque + no backdrop blur so the HUD
        never looks transparent over the falling notes. */
     background: #07070f;
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
     box-shadow:
       0 0 16px rgba(0, 0, 0, 0.55),
       0 0 6px rgba(0, 0, 0, 0.38),
-      inset 0 1px 0 rgba(255, 255, 255, 0.045);
+      inset 0 1px 0 rgba(244, 228, 200, 0.045);
   }
 }
 
@@ -7124,7 +5700,6 @@ body.canvas-hidden #kbd-resizer {
   .ts-pill,
   .ts-mode-seg,
   .ts-home,
-  .ts-theme-btn,
   .ts-record-btn,
   .btn-skip,
   .hud-instr-btn,
@@ -7132,8 +5707,6 @@ body.canvas-hidden #kbd-resizer {
   .hud-loop-btn,
   .hud-metro-toggle,
   .hud-metro-step,
-  .home-primary-btn,
-  .home-secondary-btn,
   .panel-close-btn,
   .panel-load-btn {
     min-height: 44px;
@@ -7191,30 +5764,6 @@ body.canvas-hidden #kbd-resizer {
   }
 }
 
-/* ─── .dropzone--touch — touch-primary CTA copy ──────────────────── */
-/* When this class is on the root dropzone element, the drag-drop copy
-   is irrelevant (no files to drag on a phone). We hide it and let the
-   tap-to-pick button stand alone as the primary CTA. */
-#dropzone.dropzone--touch .home-drop-hint {
-  display: none;
-}
-#dropzone.dropzone--touch .home-kicker {
-  font-size: 10px;
-}
-#dropzone.dropzone--touch .home-primary-btn {
-  /* Make the "Open MIDI" button feel like the one-true-CTA. */
-  min-height: 52px;
-  font-size: 14px;
-  padding: 0 22px;
-}
-#dropzone.dropzone--touch .home-secondary-btn {
-  min-height: 48px;
-}
-/* Tighten the footnote row so only the MIDI-status pill shows. */
-#dropzone.dropzone--touch .home-footnotes {
-  gap: 6px;
-}
-
 /* ─── .popover--sheet — bottom-sheet on narrow screens ───────────── */
 /* The TS side toggles `.popover--sheet` on menu/panel popovers when the
    viewport is narrow. We style it as a slide-up sheet that comes from
@@ -7234,7 +5783,7 @@ body.canvas-hidden #kbd-resizer {
      get clipped at rest. */
   max-height: 75svh !important;
   /* Rounded top corners only — the bottom hugs the device edge. */
-  border-radius: 16px 16px 0 0 !important;
+  border-radius: 3px 3px 0 0 !important;
   /* Respect the home-indicator. */
   padding-bottom: calc(env(safe-area-inset-bottom) + 8px) !important;
   /* Backdrop dimmer without needing an extra element. */
@@ -7268,8 +5817,8 @@ body.canvas-hidden #kbd-resizer {
   transform: translateX(-50%);
   width: 38px;
   height: 4px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.22);
+  border-radius: 3px;
+  background: rgba(244, 228, 200, 0.22);
   pointer-events: none;
   z-index: 1;
 }
@@ -7323,13 +5872,8 @@ body.canvas-hidden #kbd-resizer {
   gap: 0;
   height: 24px;
   padding: 0 12px;
-  /* Clean bordered chip. Quiet by default — picks up the accent via the
-     toggle button, not by demanding attention itself. */
-  border: 1px solid var(--border);
-  border-radius: var(--r-pill);
-  background: rgba(255, 255, 255, 0.025);
-  color: var(--text-muted);
-  font-family: var(--font);
+  color: var(--accent);
+  font-family: var(--font-display);
   white-space: nowrap;
   position: relative;
   opacity: 0;
@@ -7388,6 +5932,12 @@ body.canvas-hidden #kbd-resizer {
   font-weight: 500;
 }
 
+/* Faded rather than hidden: it is a live region, and a hidden one doesn't
+   announce the first chord. */
+.ts-chord-readout--empty {
+  opacity: 0;
+}
+
 .ts-chord-readout--empty .ts-chord-readout-tonic {
   color: var(--text-dim);
   opacity: 0.55;
@@ -7428,7 +5978,7 @@ body.canvas-hidden #kbd-resizer {
   border: 0;
   background: transparent;
   color: var(--text-dim);
-  border-radius: 6px;
+  border-radius: 3px;
   cursor: pointer;
   opacity: 0.55;
   transition:
@@ -7440,7 +5990,7 @@ body.canvas-hidden #kbd-resizer {
 .ts-chord-btn:hover {
   opacity: 1;
   color: var(--text-muted);
-  background: rgba(255, 255, 255, 0.04);
+  background: rgba(244, 228, 200, 0.04);
 }
 
 .ts-chord-btn .ts-chord-icon {
@@ -7471,15 +6021,13 @@ body.canvas-hidden #kbd-resizer {
 }
 
 /* ─────────────────────────────────────────
-   APPEARANCE  (theme · particles · chord)
+   SETTINGS
 ───────────────────────────────────────── */
 
 /* ─── Coachmark — first-encounter pointer tooltip anchored to a control.
    Surfaces once per profile (localStorage-gated). Brand language: the same
-   frosted dark surface used elsewhere in the app, with the orange accent
-   reserved for the title (echoes how `.ts-pill--on` colors the active
-   topbar pill). No amber, no warm-cream — those belong to the loop-band
-   visual family inside the Play-Along HUD. Two placements: `--below`
+   dark lacquer used elsewhere in the app, with the accent reserved for the
+   title. Two placements: `--below`
    (default, arrow on top) for top-of-screen anchors like the topbar Learn
    pill, and `--above` (arrow on bottom) for bottom-edge anchors like the
    HUD drag handle. */
@@ -7493,16 +6041,14 @@ body.canvas-hidden #kbd-resizer {
   max-width: 268px;
   padding: 11px 32px 11px 13px;
   background: var(--surface-hi);
-  backdrop-filter: blur(28px) saturate(140%);
-  -webkit-backdrop-filter: blur(28px) saturate(140%);
   border: 1px solid var(--border-hi);
-  border-radius: 10px;
+  border-radius: 3px;
   /* Layered shadow: a soft black drop for elevation, plus a hairline accent
      glow on the inside so the bubble visually "ties" to the anchor it
      points at without leaning on a heavy colored border. */
   box-shadow:
     0 10px 28px rgba(0, 0, 0, 0.5),
-    0 1px 0 rgba(255, 255, 255, 0.04) inset,
+    0 1px 0 rgba(244, 228, 200, 0.04) inset,
     0 0 0 1px var(--accent-glow);
   color: var(--text);
   pointer-events: auto;
@@ -7543,22 +6089,11 @@ body:has(#export-modal.open, #midi-picker-modal.open, #post-session-modal.open) 
   box-shadow: 1px 1px 0 var(--accent-glow);
 }
 .coachmark__title {
+  font: 400 17px / 1.15 var(--font-display);
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font: 600 12px / 1.2 var(--font);
   color: var(--accent);
-  letter-spacing: -0.005em;
-}
-.coachmark__title::before {
-  /* Tiny orange dot — picks up the brand accent without making the title
-     itself shout. Matches the topbar `.ts-status-dot` motif. */
-  content: "";
-  width: 5px;
-  height: 5px;
-  border-radius: 999px;
-  background: var(--accent);
-  box-shadow: 0 0 8px var(--accent-glow);
 }
 .coachmark__body {
   font: 500 11.5px / 1.4 var(--font);
@@ -7576,7 +6111,7 @@ body:has(#export-modal.open, #midi-picker-modal.open, #post-session-modal.open) 
   justify-content: center;
   background: transparent;
   border: 0;
-  border-radius: 999px;
+  border-radius: 3px;
   color: var(--text-dim);
   font: 500 15px / 1 var(--font);
   cursor: pointer;
@@ -7586,7 +6121,7 @@ body:has(#export-modal.open, #midi-picker-modal.open, #post-session-modal.open) 
 }
 .coachmark__close:hover {
   color: var(--text);
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(244, 228, 200, 0.06);
 }
 @keyframes coachmark-in-below {
   from {
@@ -7609,100 +6144,15 @@ body:has(#export-modal.open, #midi-picker-modal.open, #post-session-modal.open) 
   }
 }
 
-/* ── Trigger pill ─────────────────────────────────────────────────────── */
-/* Wider, label-bearing pill so the active theme name is always visible
-   and the affordance reads as "open the appearance picker", not "click
-   this mystery icon". The leading swatch is a live preview gradient of the
-   active accent + a complementary palette colour. */
-.ts-pill--customize {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0 11px 0 7px;
-  height: 32px;
-  color: var(--text);
-  position: relative;
-  transition:
-    border-color 0.18s ease,
-    background 0.18s ease,
-    transform 0.15s var(--ease-spring);
-}
-
-.ts-pill--customize::before {
-  /* Soft accent halo bleeds out from the swatch to telegraph "this is the
-     theme picker". Quiet at rest, stronger on hover. */
-  content: "";
-  position: absolute;
-  left: 6px;
-  top: 50%;
-  width: 18px;
-  height: 18px;
-  transform: translateY(-50%);
-  border-radius: 50%;
-  background: var(--accent);
-  filter: blur(10px);
-  opacity: 0.32;
-  pointer-events: none;
-  transition: opacity 0.2s ease;
-  z-index: 0;
-}
-
-.ts-pill--customize:hover::before,
-.ts-pill--customize.ts-pill--open::before {
-  opacity: 0.55;
-}
-
-.ts-pill--customize:hover {
-  border-color: rgba(255, 255, 255, 0.16);
-  transform: translateY(-1px);
-}
-
-.ts-pill--customize.ts-pill--open {
-  border-color: color-mix(in srgb, var(--accent) 40%, transparent);
-  background: color-mix(in srgb, var(--accent) 8%, rgba(255, 255, 255, 0.04));
-}
-
-.ts-customize-icon {
-  position: relative;
-  z-index: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  /* `color` is set inline to the active theme accent (palette glyph uses
-     currentColor), so the trigger still reflects the current theme. */
-  filter: drop-shadow(0 0 6px var(--accent-glow));
-  transition: transform 0.2s var(--ease-spring);
-}
-
-.ts-pill--customize:hover .ts-customize-icon {
-  transform: rotate(-6deg) scale(1.06);
-}
-
-.ts-customize-label {
-  position: relative;
-  z-index: 1;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--text);
-}
-
-.ts-customize-chev {
-  position: relative;
-  z-index: 1;
+/* ── Trigger ──────────────────────────────────────────────────────────── */
+.ts-customize-chev,
+.ts-pill--instrument > svg {
   color: var(--text-dim);
-  transition:
-    transform 0.22s var(--ease-out),
-    color 0.18s ease;
+  transition: transform 0.22s var(--ease-out);
 }
 
-.ts-pill--customize:hover .ts-customize-chev {
-  color: var(--text-muted);
-}
 .ts-pill--customize.ts-pill--open .ts-customize-chev {
   transform: rotate(180deg);
-  color: var(--text);
 }
 
 /* ── Popover container ────────────────────────────────────────────────── */
@@ -7714,8 +6164,7 @@ body:has(#export-modal.open, #midi-picker-modal.open, #post-session-modal.open) 
   z-index: 120;
   width: 340px;
   max-width: calc(100vw - 24px);
-  /* This menu is content-dense (theme grid + particles + chord + language +
-     feedback), so give it more vertical room than the shared .ts-popover cap
+  /* This menu is content-dense (switches + language + feedback), so give it more vertical room than the shared .ts-popover cap
      (min(60vh, 520px)) before the body starts scrolling. */
   max-height: min(720px, var(--customize-available-height, 82vh));
   padding: 0;
@@ -7724,7 +6173,7 @@ body:has(#export-modal.open, #midi-picker-modal.open, #post-session-modal.open) 
   overflow: hidden;
 }
 
-/* Keep the anchor available while its detached appearance panel is open. */
+/* Keep the anchor available while its detached settings panel is open. */
 body.appearance-open #top-strip.strip--dim {
   opacity: 1;
   pointer-events: auto;
@@ -7786,7 +6235,7 @@ body.appearance-open #top-strip.strip--dim {
   align-items: center;
   gap: 10px;
   padding: 11px 12px;
-  border-radius: var(--r-md, 10px);
+  border-radius: var(--r-md);
   border: 1px solid var(--accent-soft);
   background: var(--accent-soft);
   color: var(--text);
@@ -7803,7 +6252,7 @@ body.appearance-open #top-strip.strip--dim {
   background: var(--accent-glow);
   border-color: var(--accent);
   transform: translateY(-1px);
-  box-shadow: 0 6px 18px var(--accent-soft);
+  box-shadow: none;
 }
 
 .customize-feedback-card:active {
@@ -7816,9 +6265,9 @@ body.appearance-open #top-strip.strip--dim {
   width: 28px;
   height: 28px;
   flex: 0 0 auto;
-  border-radius: 8px;
+  border-radius: 3px;
   background: var(--accent);
-  color: #fff;
+  color: var(--ink);
 }
 
 .customize-feedback-label {
@@ -7846,11 +6295,11 @@ body.appearance-open #top-strip.strip--dim {
 }
 
 .customize-section-label {
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
   color: var(--text-dim);
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-style: italic;
+  font-weight: 400;
 }
 
 .customize-section-value {
@@ -7858,166 +6307,6 @@ body.appearance-open #top-strip.strip--dim {
   font-weight: 500;
   color: var(--text);
   letter-spacing: 0.005em;
-}
-
-/* ── Theme tiles — flat colour dot + name label. ── */
-.customize-theme-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px 6px;
-  /* Belt-and-braces — the popover already clips, but constraining the grid
-     itself prevents an overflowing label from pushing siblings outward. */
-  width: 100%;
-  min-width: 0;
-}
-
-.customize-theme-tile {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  /* Symmetric padding so the dot + label have room inside the border. */
-  padding: 9px 4px 8px;
-  border-radius: 10px;
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--text-dim);
-  cursor: pointer;
-  /* Critical: lets the inner label shrink instead of forcing the tile to
-     grow past its grid track. */
-  min-width: 0;
-  transition:
-    border-color 0.18s ease,
-    background 0.18s ease,
-    color 0.18s ease,
-    transform 0.18s var(--ease-spring);
-}
-
-.customize-theme-tile:hover {
-  background: rgba(255, 255, 255, 0.035);
-  color: var(--text-muted);
-}
-
-.customize-theme-tile--on {
-  border-color: color-mix(in srgb, var(--accent) 30%, transparent);
-  background: color-mix(in srgb, var(--accent) 6%, transparent);
-  color: var(--text);
-}
-
-/* Single flat color dot — minimal, modern. The theme's accent does the
-   identifying work; no gradient, no inner shadow, no chrome. */
-.customize-theme-tile-dot {
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  transition: transform 0.18s var(--ease-spring);
-}
-
-.customize-theme-tile--new {
-  border-color: color-mix(in srgb, var(--theme-accent) 19%, transparent);
-  background: color-mix(in srgb, var(--theme-accent) 4%, transparent);
-  color: var(--text-muted);
-}
-
-.customize-theme-tile--new.customize-theme-tile--on {
-  border-color: color-mix(in srgb, var(--accent) 50%, transparent);
-  background: color-mix(in srgb, var(--accent) 9%, transparent);
-  color: var(--text);
-}
-
-.customize-theme-tile--material .customize-theme-tile-dot {
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2);
-}
-
-.customize-theme-new {
-  position: absolute;
-  top: -6px;
-  right: 5px;
-  padding: 1px 4px;
-  border: 1px solid color-mix(in srgb, var(--theme-accent) 25%, transparent);
-  border-radius: 4px;
-  background: #17181e;
-  color: var(--theme-accent);
-  font-size: 7px;
-  font-weight: 600;
-  line-height: 10px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  pointer-events: none;
-}
-
-.customize-theme-tile:hover .customize-theme-tile-dot {
-  transform: scale(1.06);
-}
-
-.customize-theme-tile--on .customize-theme-tile-dot {
-  transform: scale(1.06);
-}
-
-.customize-theme-tile-label {
-  font-size: 10px;
-  font-weight: 500;
-  letter-spacing: 0.005em;
-  text-align: center;
-  line-height: 1;
-  width: 100%;
-  /* Truncate gracefully if a longer theme name is ever added — protects
-     the grid from being pushed past the popover boundary. */
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* ── Particle chips — glyph + label. Selected = accent fill. ── */
-.customize-particle-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-}
-
-.customize-particle-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 32px;
-  padding: 7px 9px;
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  background: rgba(255, 255, 255, 0.025);
-  color: var(--text-muted);
-  font-size: 10.5px;
-  font-weight: 500;
-  letter-spacing: 0.01em;
-  /* line-height:1 + the label rule below collapse the inline boxes so the
-     glyph and label sit on the same optical centerline. Without it the
-     label inherits Inter's intrinsic 1.5 leading and rides ~1px low. */
-  line-height: 1;
-  cursor: pointer;
-  transition:
-    color 0.18s ease,
-    border-color 0.18s ease,
-    background 0.18s ease,
-    transform 0.15s var(--ease-spring);
-}
-
-.customize-particle-chip-label {
-  display: inline-flex;
-  align-items: center;
-  line-height: 1;
-}
-
-.customize-particle-check {
-  display: inline-flex;
-  width: 11px;
-  height: 11px;
-  color: var(--accent);
-  opacity: 0;
-}
-
-.customize-particle-chip--on .customize-particle-check {
-  opacity: 1;
 }
 
 /* ─── Locale chips — same shape language as particle chips so the section
@@ -8033,7 +6322,7 @@ body.appearance-open #top-strip.strip--dim {
   padding: 6px 12px;
   border-radius: var(--r-pill);
   border: 1px solid var(--border);
-  background: rgba(255, 255, 255, 0.025);
+  background: rgba(244, 228, 200, 0.025);
   color: var(--text-muted);
   font-size: 11px;
   font-weight: 500;
@@ -8048,7 +6337,7 @@ body.appearance-open #top-strip.strip--dim {
 .customize-locale-chip:hover {
   color: var(--text);
   border-color: var(--border-hi);
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(244, 228, 200, 0.06);
 }
 .customize-locale-chip--on {
   color: var(--accent);
@@ -8068,14 +6357,12 @@ body.appearance-open #top-strip.strip--dim {
   align-items: center;
   gap: 10px;
   padding: 8px 14px;
-  background: rgba(12, 12, 20, 0.92);
+  background: rgba(26, 18, 12, 0.94);
   border: 1px solid var(--border);
   border-radius: var(--r-pill);
   color: var(--text-muted);
   font-size: 12px;
   font-weight: 500;
-  backdrop-filter: blur(20px) saturate(140%);
-  -webkit-backdrop-filter: blur(20px) saturate(140%);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
   z-index: 90;
   opacity: 0;
@@ -8132,7 +6419,6 @@ body.appearance-open #top-strip.strip--dim {
 
 .customize-particle-chip--on .customize-particle-chip-glyph {
   color: var(--accent);
-  filter: drop-shadow(0 0 4px var(--accent-glow));
 }
 
 /* ── Toggle row — plain row of label + switch, no card chrome. State is
@@ -8181,9 +6467,9 @@ body.appearance-open #top-strip.strip--dim {
   flex-shrink: 0;
   width: 32px;
   height: 18px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 3px;
+  background: rgba(244, 228, 200, 0.06);
+  border: 1px solid rgba(244, 228, 200, 0.1);
   position: relative;
   transition:
     background 0.2s ease,
@@ -8207,13 +6493,13 @@ body.appearance-open #top-strip.strip--dim {
 .customize-toggle--on .customize-toggle-switch {
   background: color-mix(in srgb, var(--accent) 32%, transparent);
   border-color: color-mix(in srgb, var(--accent) 60%, transparent);
-  box-shadow: 0 0 12px -3px var(--accent-glow);
+  box-shadow: none;
 }
 
 .customize-toggle--on .customize-toggle-knob {
   background: var(--accent);
   transform: translateX(13px);
-  box-shadow: 0 0 8px var(--accent-glow);
+  box-shadow: none;
 }
 
 /* ── Narrow viewports: shrink width and tighten paddings. ── */
@@ -8276,10 +6562,10 @@ body.appearance-open #top-strip.strip--dim {
   min-width: 28px;
 }
 .sr-hud__streak--warm {
-  color: #ffb84d;
+  color: #e6b566;
 }
 .sr-hud__streak--hot {
-  color: #f5c842;
+  color: #ecc27a;
   font-weight: 600;
 }
 
@@ -8294,13 +6580,13 @@ body.appearance-open #top-strip.strip--dim {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--accent, #ffc83c);
+  background: var(--accent, #e0a458);
   transition:
     opacity 0.2s,
     background 0.2s;
 }
 .sr-hud__dot--spent {
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(244, 228, 200, 0.12);
 }
 
 /* BPM pill — integrated compound control matching live-mode metronome style */
@@ -8311,14 +6597,14 @@ body.appearance-open #top-strip.strip--dim {
   height: 30px;
   padding: 2px;
   border-radius: var(--r-pill);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(244, 228, 200, 0.08);
+  background: rgba(244, 228, 200, 0.04);
   transition:
     border-color 0.15s,
     background 0.15s;
 }
 .sr-hud__bpm-pill:hover {
-  border-color: rgba(255, 255, 255, 0.14);
+  border-color: rgba(244, 228, 200, 0.14);
 }
 
 .sr-hud__bpm-step {
@@ -8332,7 +6618,7 @@ body.appearance-open #top-strip.strip--dim {
   font-weight: 500;
   line-height: 1;
   cursor: pointer;
-  border-radius: 5px;
+  border-radius: 3px;
   transition:
     color 0.12s,
     background 0.12s,
@@ -8340,7 +6626,7 @@ body.appearance-open #top-strip.strip--dim {
 }
 .sr-hud__bpm-step:hover {
   color: var(--text);
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(244, 228, 200, 0.08);
 }
 .sr-hud__bpm-step:active {
   transform: scale(0.9);
@@ -8349,7 +6635,7 @@ body.appearance-open #top-strip.strip--dim {
 .sr-hud__bpm-val {
   min-width: 34px;
   text-align: center;
-  font-family: var(--font-mono);
+  font-family: var(--font);
   font-size: 12px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
@@ -8380,7 +6666,7 @@ body.appearance-open #top-strip.strip--dim {
 .sr-hud__gap-val {
   min-width: 30px;
   text-align: right;
-  font-family: var(--font-mono);
+  font-family: var(--font);
   font-size: 12px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
@@ -8395,14 +6681,12 @@ body.appearance-open #top-strip.strip--dim {
   justify-content: center;
   width: 30px;
   height: 30px;
-  border-radius: 999px;
+  border-radius: 3px;
   background: var(--accent);
-  color: #0a0a14;
+  color: var(--ink);
   border: none;
   cursor: pointer;
-  box-shadow:
-    0 4px 14px -4px color-mix(in srgb, var(--accent) 60%, transparent),
-    0 1px 0 rgba(255, 255, 255, 0.25) inset;
+  box-shadow: 0 1px 0 rgba(244, 228, 200, 0.25) inset;
   transition: transform 0.12s var(--ease-spring);
   flex-shrink: 0;
 }
@@ -8413,15 +6697,15 @@ body.appearance-open #top-strip.strip--dim {
   transform: scale(0.94);
 }
 .sr-hud__pause-btn--paused {
-  background: rgba(255, 255, 255, 0.08);
-  color: rgba(255, 255, 255, 0.65);
+  background: rgba(244, 228, 200, 0.08);
+  color: rgba(244, 228, 200, 0.65);
   box-shadow:
-    0 0 0 1.5px rgba(255, 255, 255, 0.15),
-    0 1px 0 rgba(255, 255, 255, 0.1) inset;
+    0 0 0 1.5px rgba(244, 228, 200, 0.15),
+    0 1px 0 rgba(244, 228, 200, 0.1) inset;
 }
 .sr-hud__pause-btn--paused:hover {
-  background: rgba(255, 255, 255, 0.14);
-  color: rgba(255, 255, 255, 0.8);
+  background: rgba(244, 228, 200, 0.14);
+  color: rgba(244, 228, 200, 0.8);
 }
 
 /* Tempo ramp toggle */
@@ -8432,9 +6716,9 @@ body.appearance-open #top-strip.strip--dim {
   height: 30px;
   padding: 0 10px;
   border-radius: var(--r-pill);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(255, 255, 255, 0.04);
-  color: rgba(255, 255, 255, 0.45);
+  border: 1px solid rgba(244, 228, 200, 0.08);
+  background: rgba(244, 228, 200, 0.04);
+  color: rgba(244, 228, 200, 0.45);
   font-family: var(--font);
   font-size: 11px;
   font-weight: 500;
@@ -8446,14 +6730,14 @@ body.appearance-open #top-strip.strip--dim {
     border-color 0.15s;
 }
 .sr-hud__ramp-btn:hover {
-  background: rgba(255, 255, 255, 0.08);
-  color: rgba(255, 255, 255, 0.7);
-  border-color: rgba(255, 255, 255, 0.14);
+  background: rgba(244, 228, 200, 0.08);
+  color: rgba(244, 228, 200, 0.7);
+  border-color: rgba(244, 228, 200, 0.14);
 }
 .sr-hud__ramp-btn--on {
   border-color: var(--accent);
   background: var(--accent-soft);
-  color: var(--accent, #ffc83c);
+  color: var(--accent, #e0a458);
 }
 .sr-hud__ramp-btn--on:hover {
   filter: brightness(1.08);
@@ -8474,9 +6758,9 @@ body.appearance-open #top-strip.strip--dim {
   height: 30px;
   padding: 0 10px;
   border-radius: var(--r-pill);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(255, 255, 255, 0.04);
-  color: rgba(255, 255, 255, 0.55);
+  border: 1px solid rgba(244, 228, 200, 0.08);
+  background: rgba(244, 228, 200, 0.04);
+  color: rgba(244, 228, 200, 0.55);
   font-family: var(--font);
   font-size: 11px;
   font-weight: 500;
@@ -8488,9 +6772,9 @@ body.appearance-open #top-strip.strip--dim {
     border-color 0.15s;
 }
 .sr-hud__clef-btn:hover {
-  background: rgba(255, 255, 255, 0.08);
-  color: rgba(255, 255, 255, 0.8);
-  border-color: rgba(255, 255, 255, 0.14);
+  background: rgba(244, 228, 200, 0.08);
+  color: rgba(244, 228, 200, 0.8);
+  border-color: rgba(244, 228, 200, 0.14);
 }
 .sr-hud__clef-icon {
   font-size: 14px;
@@ -8505,7 +6789,7 @@ body.appearance-open #top-strip.strip--dim {
 .sr-hud__acc {
   font-variant-numeric: tabular-nums;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.8);
+  color: rgba(244, 228, 200, 0.8);
   min-width: 34px;
   text-align: center;
 }
@@ -8517,18 +6801,18 @@ body.appearance-open #top-strip.strip--dim {
   justify-content: center;
   width: 28px;
   height: 28px;
-  border-radius: 8px;
+  border-radius: 3px;
   border: none;
   background: transparent;
-  color: rgba(255, 255, 255, 0.35);
+  color: rgba(244, 228, 200, 0.35);
   cursor: pointer;
   transition:
     background 0.15s,
     color 0.15s;
 }
 .sr-hud__restart-btn:hover {
-  background: rgba(255, 255, 255, 0.07);
-  color: rgba(255, 255, 255, 0.7);
+  background: rgba(244, 228, 200, 0.07);
+  color: rgba(244, 228, 200, 0.7);
 }
 
 /* Close button */
@@ -8553,16 +6837,14 @@ body.appearance-open #top-strip.strip--dim {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 0, 0, 0.65);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  background: rgba(0, 0, 0, 0.94);
   font-family: var(--font, system-ui, sans-serif);
 }
 
 .sr-end__card {
-  background: rgba(7, 7, 15, 0.97);
-  border: 1px solid var(--border, rgba(255, 255, 255, 0.07));
-  border-radius: 24px;
+  background: rgba(21, 15, 11, 0.97);
+  border: 1px solid var(--border, rgba(244, 228, 200, 0.07));
+  border-radius: 3px;
   padding: 32px 36px 28px;
   min-width: 300px;
   max-width: 380px;
@@ -8575,7 +6857,7 @@ body.appearance-open #top-strip.strip--dim {
   box-shadow:
     0 32px 80px rgba(0, 0, 0, 0.85),
     0 8px 24px rgba(0, 0, 0, 0.5),
-    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    inset 0 1px 0 rgba(244, 228, 200, 0.05);
   animation: sr-end-in 0.3s var(--ease-out, cubic-bezier(0.15, 0.88, 0.35, 1)) both;
 }
 
@@ -8592,7 +6874,7 @@ body.appearance-open #top-strip.strip--dim {
 .sr-end__subtitle {
   margin-top: 6px;
   font-size: 12px;
-  color: rgba(255, 255, 255, 0.4);
+  color: rgba(244, 228, 200, 0.4);
   letter-spacing: 0.04em;
 }
 
@@ -8609,48 +6891,49 @@ body.appearance-open #top-strip.strip--dim {
   align-items: center;
   gap: 4px;
   padding: 10px 4px;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 3px;
+  background: rgba(244, 228, 200, 0.04);
+  border: 1px solid rgba(244, 228, 200, 0.05);
 }
 .sr-end__stat-glyph {
   font-size: 13px;
-  color: rgba(255, 255, 255, 0.35);
+  color: rgba(244, 228, 200, 0.35);
 }
 .sr-end__stat-num {
   font-size: 20px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   line-height: 1;
-  color: rgba(255, 255, 255, 0.85);
+  color: rgba(244, 228, 200, 0.85);
 }
 .sr-end__stat-label {
-  font-size: 10px;
-  color: rgba(255, 255, 255, 0.3);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  color: rgba(244, 228, 200, 0.3);
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-style: italic;
+  font-weight: 400;
 }
 .sr-end__stat--perfect .sr-end__stat-glyph,
 .sr-end__stat--perfect .sr-end__stat-num {
-  color: #50c878;
+  color: #a9c48a;
 }
 .sr-end__stat--good .sr-end__stat-glyph,
 .sr-end__stat--good .sr-end__stat-num {
-  color: #ffb84d;
+  color: #e6b566;
 }
 .sr-end__stat--miss .sr-end__stat-glyph,
 .sr-end__stat--miss .sr-end__stat-num {
-  color: #dc4646;
+  color: #c8543c;
 }
 
 /* XP badge */
 .sr-end__xp {
   font-size: 13px;
   font-weight: 700;
-  color: var(--accent, #ffc83c);
+  color: var(--accent, #e0a458);
   background: rgba(255, 200, 60, 0.1);
   border: 1px solid rgba(255, 200, 60, 0.2);
-  border-radius: 20px;
+  border-radius: 3px;
   padding: 4px 14px;
   letter-spacing: 0.04em;
 }
@@ -8658,11 +6941,11 @@ body.appearance-open #top-strip.strip--dim {
 /* Weak notes */
 .sr-end__weak {
   font-size: 12px;
-  color: rgba(255, 255, 255, 0.4);
+  color: rgba(244, 228, 200, 0.4);
   text-align: center;
 }
 .sr-end__weak-notes {
-  color: #ffb84d;
+  color: #e6b566;
   font-weight: 600;
 }
 
@@ -8674,7 +6957,7 @@ body.appearance-open #top-strip.strip--dim {
   width: 100%;
 }
 .sr-end__btn {
-  border-radius: 10px;
+  border-radius: 3px;
   padding: 11px 20px;
   font-size: 14px;
   font-weight: 600;
@@ -8687,30 +6970,30 @@ body.appearance-open #top-strip.strip--dim {
     background 0.15s;
 }
 .sr-end__btn--primary {
-  background: var(--accent, #ffc83c);
+  background: var(--accent, #e0a458);
   color: #14120e;
 }
 .sr-end__btn--primary:hover {
   filter: brightness(1.08);
 }
 .sr-end__btn--secondary {
-  background: rgba(255, 255, 255, 0.07);
+  background: rgba(244, 228, 200, 0.07);
   color: #e8e0d0;
-  border: 1px solid var(--border, rgba(255, 255, 255, 0.1));
+  border: 1px solid var(--border, rgba(244, 228, 200, 0.1));
   font-weight: 500;
 }
 .sr-end__btn--secondary:hover {
-  background: rgba(255, 255, 255, 0.11);
+  background: rgba(244, 228, 200, 0.11);
 }
 .sr-end__btn--ghost {
   background: none;
-  color: rgba(255, 255, 255, 0.3);
+  color: rgba(244, 228, 200, 0.3);
   font-size: 13px;
   font-weight: 400;
   padding: 6px 20px;
 }
 .sr-end__btn--ghost:hover {
-  color: rgba(255, 255, 255, 0.55);
+  color: rgba(244, 228, 200, 0.55);
 }
 
 /* ─── Shared SR utility ──────────────────────────────────── */

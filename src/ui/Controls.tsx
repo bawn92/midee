@@ -54,7 +54,6 @@ export interface ControlsOptions {
   // App owns the re-derive: the store swaps `loadedMidi`, then the synth has
   // to be reloaded and rescheduled. Controls only reports the intent.
   onTranspose?: (semitones: number) => void
-  onThemeCycle?: () => void
   onMidiConnect?: () => void
   onOpenTracks?: () => void
   onRecord?: () => void
@@ -63,7 +62,6 @@ export interface ControlsOptions {
   onModeRequest?: (mode: Exclude<AppMode, 'home'>) => void
   onHome?: () => void
   onInstrumentCycle?: () => void
-  onParticleCycle?: () => void
   onLoopToggle?: (method: 'shortcut' | 'button') => void
   onLoopClear?: (method: 'shortcut' | 'button') => void
   onLoopSave?: () => void
@@ -490,10 +488,7 @@ export class Controls {
 
   // ── Public methods (called by App) ──────────────────────────────────
 
-  updateThemeDot(_color: string): void {}
-  updateThemeLabel(_name: string): void {}
   updateInstrument(_name: string): void {}
-  updateParticleStyle(_name: string): void {}
   updateChordOverlayState(_on: boolean): void {}
 
   updateOctave(octave: number): void {

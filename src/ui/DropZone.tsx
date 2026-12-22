@@ -1,20 +1,16 @@
 import { createSignal, onCleanup, onMount, Show } from 'solid-js'
 import { render } from 'solid-js/web'
+import bookUrl from '../assets/rooms/book.webp'
+import keyUrl from '../assets/rooms/key.webp'
 import { t } from '../i18n'
 import type { MidiDeviceStatus } from '../midi/MidiInputManager'
 import { icons } from './icons'
-import { type GridContents, SamplesGrid } from './SamplesGrid'
+import { SamplesGrid } from './SamplesGrid'
 
 export type LoadSource = 'drag' | 'picker'
 type DropHandler = (file: File, source: LoadSource) => void
 type SampleHandler = (sampleId: string) => void
 type RecentHandler = (recentId: string) => void
-
-function homeSamplesLabel(contents: GridContents): string {
-  if (contents === 'recents') return t('home.recentsOnly.label')
-  if (contents === 'mixed') return t('home.recents.label')
-  return t('home.samples.label')
-}
 
 function isMidiFile(name: string): boolean {
   const lower = name.toLowerCase()
@@ -38,6 +34,8 @@ interface DropZoneProps {
   onLearnMode?: (() => void) | undefined
   onSample?: SampleHandler | undefined
   onRecent?: RecentHandler | undefined
+  onRoomSound?: (() => void) | undefined
+  roomSound: () => boolean
   hidden: () => boolean
   midiStatus: () => { status: MidiDeviceStatus; deviceName: string }
   triggerFilePicker: (fn: () => void) => void
@@ -50,7 +48,6 @@ function DropZoneView(props: DropZoneProps) {
   let samplesHost!: HTMLDivElement
 
   const [dragOver, setDragOver] = createSignal(false)
-  const [gridContents, setGridContents] = createSignal<GridContents>('samples')
   const [coarse, setCoarse] = createSignal(
     typeof window !== 'undefined' && window.matchMedia
       ? window.matchMedia('(pointer: coarse)').matches
@@ -99,12 +96,9 @@ function DropZoneView(props: DropZoneProps) {
       onCleanup(() => mq.removeEventListener('change', onChange))
     }
 
-    // Legacy SamplesGrid class — mounts its own DOM. Replaced when T19
-    // ports it to a Solid component.
     const samples = new SamplesGrid({
       onSelectSample: (id) => props.onSample?.(id),
       onSelectRecent: (id) => props.onRecent?.(id),
-      onContents: setGridContents,
     })
     samplesHost.appendChild(samples.root)
     // The dropzone is hidden rather than unmounted between sessions, so the
@@ -133,60 +127,48 @@ function DropZoneView(props: DropZoneProps) {
         'dropzone--touch': coarse(),
       }}
     >
-      <div class="home-card">
-        <span class="home-kicker">{t('home.kicker')}</span>
-        {/* biome-ignore lint/a11y/useHeadingContent: `home.title.html` is
-            a translation key whose value is raw HTML (for per-locale inline
-            markup); biome can't introspect innerHTML. Content is always
-            present at runtime. */}
-        <h1 class="home-title" innerHTML={t('home.title.html')} />
-        <p class="home-sub">{t('home.subtitle')}</p>
-
-        <div class="home-actions">
-          <button
-            class="home-primary-btn"
-            id="home-open"
-            type="button"
-            onClick={() => inputEl.click()}
-          >
-            <span innerHTML={icons.upload(13)} />
-            <span>{t('home.cta.openMidi')}</span>
+      {/* What is lying on the piano. The painting behind it is the room itself,
+          drawn on the canvas. */}
+      <div class="piano-top">
+        <section class="setlist">
+          <h1 class="setlist-title">{t('home.setlist.title')}</h1>
+          <p class="setlist-sub">{t('home.setlist.sub')}</p>
+          <div class="setlist-songs" ref={samplesHost} />
+          <button class="setlist-own" id="home-open" type="button" onClick={() => inputEl.click()}>
+            {t('home.setlist.own')}
           </button>
+        </section>
+
+        <div class="piano-things">
           <Show when={props.onLiveMode}>
             {(cb) => (
-              <button
-                class="home-secondary-btn"
-                id="home-live"
-                type="button"
-                onClick={() => cb()()}
-              >
-                <span innerHTML={icons.midi(13)} />
-                <span>{t('home.cta.playLive')}</span>
+              <button class="thing thing--key" id="home-live" type="button" onClick={() => cb()()}>
+                <img src={keyUrl} alt="" width="1045" height="519" draggable={false} />
+                <span class="thing-writing">
+                  <span class="thing-name">{t('home.cta.playLive')}</span>
+                  <span class="thing-note">{t('home.key.note')}</span>
+                </span>
               </button>
             )}
           </Show>
           <Show when={props.onLearnMode}>
             {(cb) => (
               <button
-                class="home-secondary-btn home-secondary-btn--learn"
+                class="thing thing--book"
                 id="home-learn"
                 type="button"
                 onClick={() => cb()()}
               >
-                <span innerHTML={icons.practice(13)} />
-                <span>{t('home.cta.learn.title')}</span>
-                <span class="home-learn-badge">{t('home.cta.learn.badge')}</span>
+                <img src={bookUrl} alt="" width="936" height="547" draggable={false} />
+                <span class="thing-writing">
+                  <span class="thing-name">{t('home.cta.learn.title')}</span>
+                </span>
               </button>
             )}
           </Show>
         </div>
 
-        <div class="home-samples">
-          <div class="home-samples-label">{homeSamplesLabel(gridContents())}</div>
-          <div class="home-samples-mount" ref={samplesHost} />
-        </div>
-
-        <div class="home-footnotes">
+        <div class="home-aside">
           <div
             class="home-midi-status"
             id="home-midi-status"
@@ -195,41 +177,50 @@ function DropZoneView(props: DropZoneProps) {
             {getHomeMidiStatus(props.midiStatus().status, props.midiStatus().deviceName)}
           </div>
           <div class="home-drop-hint" innerHTML={t('home.dropHint.html')} />
+          <button
+            class="home-sound"
+            id="home-sound"
+            type="button"
+            aria-pressed={props.roomSound() ? 'true' : 'false'}
+            onClick={() => props.onRoomSound?.()}
+          >
+            {props.roomSound() ? t('home.sound.on') : t('home.sound.off')}
+          </button>
+          <nav class="home-meta-links" aria-label={t('home.metaLinks.aria')}>
+            <a
+              href="/blog/"
+              class="home-meta-link"
+              aria-label={t('home.metaLink.blog')}
+              data-tip={t('home.metaLink.blog')}
+              innerHTML={icons.blog()}
+            />
+            <a
+              href="/music-box-city/"
+              class="home-meta-link"
+              aria-label={t('home.metaLink.musicBoxCity')}
+              data-tip={t('home.metaLink.musicBoxCity')}
+              innerHTML={icons.musicBox()}
+            />
+            <a
+              href="https://github.com/aayushdutt/midee"
+              class="home-meta-link"
+              aria-label={t('home.metaLink.github')}
+              data-tip={t('home.metaLink.github')}
+              target="_blank"
+              rel="noopener noreferrer"
+              innerHTML={icons.github()}
+            />
+            <a
+              href="https://discord.gg/UaH5qWSNdy"
+              class="home-meta-link"
+              aria-label={t('home.metaLink.discord')}
+              data-tip={t('home.metaLink.discord')}
+              target="_blank"
+              rel="noopener noreferrer"
+              innerHTML={icons.discord()}
+            />
+          </nav>
         </div>
-        <nav class="home-meta-links" aria-label={t('home.metaLinks.aria')}>
-          <a
-            href="/blog/"
-            class="home-meta-link"
-            aria-label={t('home.metaLink.blog')}
-            data-tip={t('home.metaLink.blog')}
-            innerHTML={icons.blog()}
-          />
-          <a
-            href="/music-box-city/"
-            class="home-meta-link"
-            aria-label={t('home.metaLink.musicBoxCity')}
-            data-tip={t('home.metaLink.musicBoxCity')}
-            innerHTML={icons.musicBox()}
-          />
-          <a
-            href="https://github.com/aayushdutt/midee"
-            class="home-meta-link"
-            aria-label={t('home.metaLink.github')}
-            data-tip={t('home.metaLink.github')}
-            target="_blank"
-            rel="noopener noreferrer"
-            innerHTML={icons.github()}
-          />
-          <a
-            href="https://discord.gg/UaH5qWSNdy"
-            class="home-meta-link"
-            aria-label={t('home.metaLink.discord')}
-            data-tip={t('home.metaLink.discord')}
-            target="_blank"
-            rel="noopener noreferrer"
-            innerHTML={icons.discord()}
-          />
-        </nav>
         <input
           type="file"
           id="midi-input"
@@ -251,6 +242,7 @@ export class DropZone {
   private disposeRoot: (() => void) | null = null
   private wrapper: HTMLDivElement | null = null
   private hiddenSetter!: (v: boolean) => void
+  private roomSoundSetter!: (v: boolean) => void
   private statusSetter!: (v: { status: MidiDeviceStatus; deviceName: string }) => void
   private filePicker: (() => void) | null = null
   private refreshGrid: (() => void) | null = null
@@ -262,8 +254,11 @@ export class DropZone {
     onSample?: SampleHandler,
     onLearnMode?: () => void,
     onRecent?: RecentHandler,
+    onRoomSound?: () => void,
   ) {
     const [hidden, setHidden] = createSignal(false)
+    const [roomSound, setRoomSound] = createSignal(false)
+    this.roomSoundSetter = setRoomSound
     const [status, setStatus] = createSignal<{
       status: MidiDeviceStatus
       deviceName: string
@@ -282,6 +277,8 @@ export class DropZone {
           onLearnMode={onLearnMode}
           onSample={onSample}
           onRecent={onRecent}
+          onRoomSound={onRoomSound}
+          roomSound={roomSound}
           hidden={hidden}
           midiStatus={status}
           triggerFilePicker={(fn) => {
@@ -298,6 +295,10 @@ export class DropZone {
 
   updateMidiStatus(status: MidiDeviceStatus, deviceName: string): void {
     this.statusSetter({ status, deviceName })
+  }
+
+  setRoomSound(on: boolean): void {
+    this.roomSoundSetter(on)
   }
 
   openFilePicker(): void {

@@ -5,24 +5,22 @@ import { computeSparkline, fetchSampleMidi, SAMPLES, type Sample } from '../core
 import { t } from '../i18n'
 import { icons } from './icons'
 
-// One row of "things you can open": the user's recent uploads first, bundled
-// samples backfilling the rest. Each card shows a pitch-density sparkline
-// pulled from the MIDI — so the bars follow the actual shape of the piece
-// rather than a placeholder.
+// The set list: the user's recent uploads first, bundled samples backfilling
+// the rest, one written line each. The pencil mark beside a title follows the
+// piece's own note density, so two uploads with similar names still look
+// different.
 //
-// Recents lead the row and can fill it completely — once you have three files
-// of your own, demos are noise. Storage keeps more than the row shows
-// (`MAX_RECENTS`), so dismissing a card promotes the next one into view rather
-// than handing the slot back to a sample. Recent cards deliberately drop the
-// per-sample accent colour and wear the app accent plus a "Recent" tag — they
-// read as a distinct family, not as another sample.
+// Recents lead and can fill the list completely: once you have three files of
+// your own, demos are noise. Storage keeps more than the list shows
+// (`MAX_RECENTS`), so crossing one off promotes the next into view rather than
+// handing the line back to a sample.
 
 const BARS = 32
 const TOTAL_SLOTS = 3
 
-interface CardState {
+interface LineState {
   bars: readonly number[]
-  sub: string
+  duration: string
 }
 
 function placeholderBars(): readonly number[] {
@@ -35,89 +33,73 @@ function formatDuration(s: number): string {
   return `${m}:${sec.toString().padStart(2, '0')}`
 }
 
-// ── Cards ─────────────────────────────────────────────────────────────────
+// The density curve as a quick pencil contour, 60 × 16.
+function contour(bars: readonly number[]): string {
+  const step = 60 / (bars.length - 1)
+  return bars
+    .map((h, i) => `${i === 0 ? 'M' : 'L'}${(i * step).toFixed(1)} ${(15 - h * 13).toFixed(1)}`)
+    .join(' ')
+}
 
-interface CardShellProps {
+// ── Lines ─────────────────────────────────────────────────────────────────
+
+interface LineProps {
   id: string
-  recent: boolean
-  accent?: string | undefined
   title: string
-  state: () => CardState
+  by: string
+  recent: boolean
+  state: () => LineState
   onSelect: () => void
   onForget?: (() => void) | undefined
   forgetLabel?: string | undefined
 }
 
-function CardShell(props: CardShellProps) {
+function SongLine(props: LineProps) {
   return (
-    <div class="sample-card-slot">
+    <li class="song" classList={{ 'song--recent': props.recent }}>
       <button
-        class="sample-card"
-        classList={{ 'sample-card--recent': props.recent }}
+        class="song-pick"
         data-card-id={props.id}
         type="button"
-        {...(props.accent ? { style: { '--sample-accent': props.accent } } : {})}
         onClick={() => props.onSelect()}
       >
-        <div class="sample-card-viz" aria-hidden="true">
-          <div class="sample-card-bars">
-            <For each={props.state().bars}>
-              {(h, i) => (
-                <span
-                  style={{
-                    '--h': `${Math.max(14, Math.round(h * 100))}%`,
-                    '--d': `${i() * 18}ms`,
-                  }}
-                />
-              )}
-            </For>
-          </div>
-        </div>
-        <div class="sample-card-meta">
-          <Show when={props.recent}>
-            <span class="sample-card-tag">{t('card.recent.tag')}</span>
-          </Show>
-          <div class="sample-card-title">{props.title}</div>
-          <div class="sample-card-sub">{props.state().sub}</div>
-        </div>
+        <span class="song-title" title={props.title}>
+          {props.title}
+        </span>
+        <span class="song-by">{props.by}</span>
+        <svg class="song-contour" viewBox="0 0 60 16" aria-hidden="true">
+          <path d={contour(props.state().bars)} />
+        </svg>
+        <span class="song-time">{props.state().duration}</span>
       </button>
       <Show when={props.onForget}>
         {(forget) => (
           <button
-            class="sample-card-forget"
+            class="song-forget"
             type="button"
             aria-label={props.forgetLabel ?? ''}
             title={props.forgetLabel ?? ''}
-            onClick={(e) => {
-              // The slot is not the card, but the click still lands inside the
-              // card's hover/press affordance — stop it before anything
-              // upstream reads it as "open this piece".
-              e.stopPropagation()
-              forget()()
-            }}
+            onClick={() => forget()()}
             innerHTML={icons.close(11)}
           />
         )}
       </Show>
-    </div>
+    </li>
   )
 }
 
-function SampleCard(props: { sample: Sample; onSelect: (id: string) => void }) {
-  const [state, setState] = createSignal<CardState>({
-    bars: placeholderBars(),
-    sub: `${props.sample.composer} · -`,
-  })
+function SampleLine(props: { sample: Sample; onSelect: (id: string) => void }) {
+  const [state, setState] = createSignal<LineState>({ bars: placeholderBars(), duration: '' })
 
-  // Hydrate per card rather than in one pass over every sample: only mounted
-  // cards fetch, so the samples pushed out of the row by recents never cost a
-  // request. `fetchSampleMidi` caches module-level, so remounts are free.
+  // Hydrate per line rather than in one pass over every sample: only mounted
+  // lines fetch, so the samples pushed out by recents never cost a request.
+  // `fetchSampleMidi` caches module-level, so remounts are free.
   onMount(() => {
     void fetchSampleMidi(props.sample)
       .then((midi) => {
         setState({
           bars: computeSparkline(midi, BARS),
-          sub: `${props.sample.composer} · ${formatDuration(midi.duration)}`,
+          duration: formatDuration(midi.duration),
         })
       })
       .catch((err) => {
@@ -126,34 +108,35 @@ function SampleCard(props: { sample: Sample; onSelect: (id: string) => void }) {
   })
 
   return (
-    <CardShell
+    <SongLine
       id={props.sample.id}
       recent={false}
-      accent={props.sample.accent}
       title={props.sample.title}
+      by={props.sample.composer}
       state={state}
       onSelect={() => props.onSelect(props.sample.id)}
     />
   )
 }
 
-function RecentCard(props: {
+function RecentLine(props: {
   recent: RecentMidi
   onSelect: (id: string) => void
   onForget: (id: string) => void
 }) {
-  // No hydration step — the sparkline and duration were computed once at save
-  // time, so a recent card paints complete on first frame.
-  const state = (): CardState => ({
+  // No hydration step: the curve and duration were computed once at save time,
+  // so a recent line paints complete on first frame.
+  const state = (): LineState => ({
     bars: props.recent.sparkline.length === BARS ? props.recent.sparkline : placeholderBars(),
-    sub: t('card.recent.sub', { duration: formatDuration(props.recent.durationS) }),
+    duration: formatDuration(props.recent.durationS),
   })
 
   return (
-    <CardShell
+    <SongLine
       id={props.recent.id}
       recent={true}
       title={props.recent.displayName}
+      by={t('card.recent.tag')}
       state={state}
       onSelect={() => props.onSelect(props.recent.id)}
       onForget={() => props.onForget(props.recent.id)}
@@ -174,7 +157,7 @@ interface GridProps {
 function SamplesGridView(props: GridProps) {
   const [recents, setRecents] = createSignal<RecentMidi[]>([])
 
-  // The row is a fixed three slots so the home card never reflows: recents
+  // A fixed three lines so the page never reflows: recents
   // take what they need, samples fill whatever is left over.
   const visibleRecents = (): readonly RecentMidi[] => recents().slice(0, TOTAL_SLOTS)
   const visibleSamples = (): readonly Sample[] =>
@@ -183,9 +166,9 @@ function SamplesGridView(props: GridProps) {
   const refresh = (): void => {
     void listRecents().then((list) => {
       setRecents(list)
-      // Report what the row actually ended up holding, not just how many
+      // Report what the list actually ended up holding, not just how many
       // recents exist — a host that says "or explore a sample" would be lying
-      // once recents have taken every slot.
+      // once recents have taken every line.
       props.onContents(
         visibleRecents().length === 0
           ? 'samples'
@@ -206,20 +189,20 @@ function SamplesGridView(props: GridProps) {
   })
 
   return (
-    <div class="samples-grid">
+    <ul class="songs">
       <For each={visibleRecents()}>
         {(recent) => (
-          <RecentCard recent={recent} onSelect={props.onSelectRecent} onForget={forget} />
+          <RecentLine recent={recent} onSelect={props.onSelectRecent} onForget={forget} />
         )}
       </For>
       <For each={visibleSamples()}>
-        {(sample) => <SampleCard sample={sample} onSelect={props.onSelectSample} />}
+        {(sample) => <SampleLine sample={sample} onSelect={props.onSelectSample} />}
       </For>
-    </div>
+    </ul>
   )
 }
 
-/** What the row is showing after a refresh. Hosts pick their section label from it. */
+/** What the list is showing after a refresh. Hosts pick their section label from it. */
 export type GridContents = 'samples' | 'mixed' | 'recents'
 
 export interface SamplesGridOptions {

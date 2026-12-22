@@ -34,6 +34,8 @@
     "@fontsource/instrument-serif": "^5.2.8",
     "@fontsource/inter": "^5.2.8",
     "@fontsource/jetbrains-mono": "^5.2.8",
+    "@fontsource/public-sans": "^5.3.1",
+    "@fontsource/sorts-mill-goudy": "^5.3.1",
     "@mediabunny/aac-encoder": "^1.60.0",
     "@t3-oss/env-core": "^0.13.11",
     "@tonaljs/chord": "^6.1.2",
