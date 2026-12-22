@@ -58,6 +58,7 @@ Most MIDI videos fail because they look like a default export. Before rendering,
 
 - Try a non-piano instrument for non-piano arrangements.
 - Hide tracks that clutter the video.
+- Turn on piano focus for a close view of the keys with plain solid bars, or leave it off to set the video in the room.
 - Turn on note names for teaching videos, and leave them off for everything else.
 
 The best piano-roll videos usually have one clear mood. Do not change every setting just because it exists.

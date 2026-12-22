@@ -95,8 +95,11 @@ Firefox 130+.
 | `Z`–`M` · `Q`–`P`         | Play notes (two octaves) |
 | `S D G H J` · `2 3 5 6 7` | Black keys               |
 | `←` / `→`                 | Octave down / up         |
+| `F`                       | Piano focus              |
 
-Drop a `.mid` anywhere on the window to load it. **Settings** in
+Drop a `.mid` anywhere on the window to load it. **Piano focus** moves in from
+the room to the keys of the piece, with notes falling as plain solid bars; an
+export made while it is on is framed the same way. **Settings** in
 the top bar has the chord readout, note names, and room sound.
 
 ---
