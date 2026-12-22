@@ -1,6 +1,7 @@
 import { batch } from 'solid-js'
 import { createStore, type SetStoreFunction } from 'solid-js/store'
 import type { BusNoteEvent } from '../../../core/input/InputBus'
+import { getKeyboardRange, subscribeKeyboardRange } from '../../../core/keyboardRange'
 import type { MidiFile } from '../../../core/midi/types'
 import type { AppServices } from '../../../core/services'
 import { watch } from '../../../store/watch'
@@ -90,6 +91,7 @@ export class PlayAlongEngine {
   readonly services: EngineOptions['services']
 
   private unsubs: Array<() => void> = []
+  private rangeUnsub: (() => void) | null = null
   private active = false
   // Cached so `setHand` can re-apply filters without touching PracticeEngine
   // internals.
@@ -163,6 +165,7 @@ export class PlayAlongEngine {
 
     // Now build practice steps + apply filters against the correct time.
     this.practice.loadMidi(midi)
+    this.bindPlayableRange()
     this.applyHand(midi)
     this.applySpeed()
     batch(() => {
@@ -190,6 +193,8 @@ export class PlayAlongEngine {
     this.setState('userWantsToPlay', false)
     for (const off of this.unsubs) off()
     this.unsubs = []
+    this.rangeUnsub?.()
+    this.rangeUnsub = null
     this.opts.services.clock.pause()
     this.opts.learnState.setState('status', 'paused')
     this.practice.setEnabled(false)
@@ -418,6 +423,19 @@ export class PlayAlongEngine {
       .map((t) => t.id)
     this.practice.setVisibleTracks(visible)
     this.opts.services.renderer.setPracticeTrackFocus(visible)
+  }
+
+  private bindPlayableRange(): void {
+    this.rangeUnsub?.()
+    const apply = (range: ReturnType<typeof getKeyboardRange>): void => {
+      this.practice.setPlayableRange(range.start, range.start + range.size - 1, range.fitToRange)
+      this.opts.services.renderer.setPlayableRange(range.start, range.start + range.size - 1)
+      // A range change can drop the chord we were waiting on. Keep going
+      // when the player still wants playback, same as a hand-filter switch.
+      this.resumeAfterPracticeFilterChange()
+    }
+    apply(getKeyboardRange())
+    this.rangeUnsub = subscribeKeyboardRange(apply)
   }
 
   private resumeAfterPracticeFilterChange(): void {

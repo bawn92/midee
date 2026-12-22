@@ -141,9 +141,10 @@ export class RoomScene {
     const step = Math.floor(this.clock * SCENE_FPS)
     const moved = step !== this.step
     this.step = step
+    const frozen = this.still()
     for (const room of [this.leaving, this.shown]) {
       room?.light(this.dim, this.focus)
-      if (moved || this.stale) room?.move(step / SCENE_FPS)
+      if (moved || this.stale) room?.move(step / SCENE_FPS, frozen)
     }
     if (!this.shown || !(moved || this.stale)) return
     this.stale = false
@@ -178,7 +179,7 @@ export class RoomScene {
     room.raised = 0
     this.stage.addChild(room.container)
     this.stale = true
-    room.move(Math.max(0, this.step) / SCENE_FPS)
+    room.move(Math.max(0, this.step) / SCENE_FPS, this.still())
     this.update(0, false)
   }
 
@@ -288,13 +289,13 @@ class Room {
     if (this.snow) this.snow.visible = focus < 1
   }
 
-  move(t: number): void {
+  move(t: number, still: boolean): void {
     for (const f of this.flames) {
-      const waver =
-        Math.sin(t * 2.3 + f.phase) * 0.5 +
-        Math.sin(t * 5.9 + f.phase * 1.7) * 0.3 +
-        Math.sin(t * 11.3 + f.phase * 2.9) * 0.2
+      const waver = still ? 0 : flameWaver(t, f.phase)
       f.glow.alpha = f.strength * (1 + waver * f.flicker) * (1 - this.focus * 0.8)
+      // The flame also grows and shrinks a little, like a candle in still air.
+      const bloom = still ? 1 : 1 + waver * f.flicker * 0.16
+      f.glow.scale.set(bloom)
     }
     this.haze.forEach((h, i) => {
       const side = i === 0 ? 1 : -1
@@ -393,6 +394,17 @@ function lampTint(level: number): number {
 
 function smooth(u: number): number {
   return u * u * (3 - 2 * u)
+}
+
+// A lamp in still air: a slow wander, a quicker jitter, and the odd dip.
+// Stays well short of a strobe so the menu behind the club lamps stays readable.
+export function flameWaver(t: number, phase: number): number {
+  const wander = Math.sin(t * 1.31 + phase)
+  const jitter = Math.sin(t * 6.17 + phase * 1.73)
+  const tremble = Math.sin(t * 11.9 + phase * 2.41)
+  const gust = Math.sin(t * 0.43 + phase * 0.91)
+  const dip = -(Math.max(0, -gust) ** 6)
+  return wander * 0.42 + jitter * 0.28 + tremble * 0.18 + dip * 0.55
 }
 
 function seeded(seed: number): () => number {

@@ -97,6 +97,8 @@ export class KeyboardRenderer {
     this.whitePracticeHintLayer.label = 'keyboard-practice-hint-white'
     this.blackPracticeHintLayer = new Graphics()
     this.blackPracticeHintLayer.label = 'keyboard-practice-hint-black'
+    this.rangeLayer = new Graphics()
+    this.rangeLayer.label = 'keyboard-range'
     // Order matters: white hints/active must sit above the white sprite but
     // below the black sprite. Black hints/active sit above the black sprite.
     // Sprites are inserted by build() at the correct indices.
@@ -104,6 +106,7 @@ export class KeyboardRenderer {
     this.container.addChild(this.whiteActiveLayer)
     this.container.addChild(this.blackPracticeHintLayer)
     this.container.addChild(this.blackActiveLayer)
+    this.container.addChild(this.rangeLayer)
   }
 
   // Build or rebuild the static keyboard textures.
@@ -263,6 +266,8 @@ export class KeyboardRenderer {
     this.whiteActiveLayer.y = yOffset
     this.blackPracticeHintLayer.y = yOffset
     this.blackActiveLayer.y = yOffset
+    this.rangeLayer.y = yOffset
+    this.rangeSignature = ''
     // Force a redraw of the hint layer on the next setPracticeHints call —
     // the geometry depends on the freshly-built viewport.
     this.practiceSignature = ''
@@ -280,7 +285,9 @@ export class KeyboardRenderer {
     }
     this.whiteActiveLayer.y = yOffset
     this.blackActiveLayer.y = yOffset
+    this.rangeLayer.y = yOffset
     this.activeLayerDirty = true
+    this.rangeSignature = ''
     this.lastBuildSignature = ''
     this.drawPracticeHints()
   }
@@ -323,6 +330,35 @@ export class KeyboardRenderer {
       // Body — exact static-key shape so the active state lives inside the key's border.
       layer.roundRect(x, y, w, h, radius)
       layer.fill({ color: tint, alpha: isBlack ? 0.92 : 0.78 })
+    }
+  }
+
+  setPlayableRange(start: number, end: number): void {
+    if (this.playStart === start && this.playEnd === end) return
+    this.playStart = start
+    this.playEnd = end
+    this.rangeSignature = ''
+  }
+
+  drawRange(viewport: Viewport): void {
+    const { canvasWidth, keyboardHeight, pitchMin, pitchMax } = viewport.config
+    const lo = pitchMin ?? 21
+    const hi = pitchMax ?? 108
+    const sig = `${this.playStart}-${this.playEnd}|${canvasWidth}x${keyboardHeight}|${lo}-${hi}`
+    if (sig === this.rangeSignature) return
+    this.rangeSignature = sig
+    this.rangeLayer.clear()
+    if (this.playStart <= lo && this.playEnd >= hi) return
+    const positions = viewport.getAllKeyPositions()
+    const startPos = positions.get(Math.max(this.playStart, lo))
+    const endPos = positions.get(Math.min(this.playEnd, hi))
+    if (!startPos || !endPos) return
+    const x0 = startPos.x
+    const x1 = endPos.x + endPos.width
+    const dim = { color: 0x0c0705, alpha: 0.42 }
+    if (x0 > 1) this.rangeLayer.rect(0, 0, x0, keyboardHeight).fill(dim)
+    if (x1 < canvasWidth - 1) {
+      this.rangeLayer.rect(x1, 0, canvasWidth - x1, keyboardHeight).fill(dim)
     }
   }
 
@@ -455,6 +491,10 @@ export class KeyboardRenderer {
 
   // Viewport of the current bake; practice hints read key layout from it.
   private viewport: Viewport | null = null
+  private rangeLayer: Graphics
+  private playStart = 21
+  private playEnd = 108
+  private rangeSignature = ''
 
   // Cheap change-detection: concatenate sorted pitch:color pairs. The map is
   // small (≤ ~10 active pitches at once) so this is essentially free and

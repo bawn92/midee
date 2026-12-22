@@ -470,6 +470,53 @@ const pl: Messages & Record<PolishPluralKey, string> = {
   'toast.recording.empty': 'Nic nie nagrano - zagraj kilka nut przy włączonym nagrywaniu.',
   'toast.updated': 'Zaktualizowano do najnowszej wersji',
 
+  // ── Keyboard range ─────────────────────────────────────────
+  'kbdRange.title': 'Zakres klawiatury',
+  'kbdRange.tip':
+    'Fortepian na ekranie ma zawsze 88 klawiszy. To okno jest tym, co gra kontroler: MIDI jest transponowane tak, by najniższy klawisz pokrywał się z oknem. Tryb czekania pomija nuty poza nim.',
+  'kbdRange.aria': 'Zakres od {low} do {high}, {count} klawiszy',
+  'kbdRange.keyCount': '{count} klawiszy',
+  'kbdRange.semitoneDown': 'Przesuń zakres o półton w dół',
+  'kbdRange.semitoneUp': 'Przesuń zakres o półton w górę',
+  'kbdRange.octaveDown': 'Przesuń zakres o oktawę w dół',
+  'kbdRange.octaveUp': 'Przesuń zakres o oktawę w górę',
+  'kbdRange.start': 'Najniższy dźwięk',
+  'kbdRange.end': 'Najwyższy dźwięk',
+  'kbdRange.highDown': 'Obniż najwyższy dźwięk',
+  'kbdRange.highUp': 'Podnieś najwyższy dźwięk',
+  'kbdRange.size': 'Liczba klawiszy',
+  'kbdRange.follow': 'Śledź MIDI',
+  'kbdRange.followTip': 'Przed kalibracją przesuń okno, aby objęło nuty MIDI spoza niego.',
+  'kbdRange.full': 'Całe pianino',
+  'kbdRange.presets': 'Rozmiary',
+  'kbdRange.picker': 'Przeciągnij, aby przesunąć, krawędzie zmieniają rozmiar, kliknij klawisz',
+  'kbdRange.calibrate': 'Naciśnij najniższy klawisz',
+  'kbdRange.calibrateShort': 'Najniższy',
+  'kbdRange.calibrateArmed': 'Naciśnij najniższy klawisz na klawiaturze…',
+  'kbdRange.calibrateArmedShort': 'Słucham…',
+  'kbdRange.calibrateTip':
+    'Następny klawisz MIDI zostanie zapamiętany jako najniższy dźwięk kontrolera, a okno dopasuje się do niego.',
+  'kbdRange.controllerLow': 'Skalibrowano. Najniższy klawisz to {note}.',
+  'kbdRange.controllerUnset':
+    'Bez kalibracji. Dopóki nie naciśniesz najniższego klawisza, przyjmujemy {note} — środkowe C, domyślną oktawę ROLI Piano M (ROLI nazywa ją C3). Ten klawisz gra początek okna.',
+  'kbdRange.controllerUnsetGeneric':
+    'Bez kalibracji. Naciśnij najniższy klawisz, aby wyrównać to okno z kontrolerem.',
+  'kbdRange.notCalibrated': 'Bez kalibracji',
+  'kbdRange.calibratedBadge': 'Skalibrowano {note}',
+  'kbdRange.collapse': 'Zwiń',
+  'kbdRange.minimise': 'Minimalizuj',
+  'kbdRange.restore': 'Pokaż zakres klawiatury',
+  'kbdRange.calibrateSection': 'Kalibracja',
+  'kbdRange.calibrateHelp': 'Wyrównaj najniższy klawisz kontrolera.',
+  'kbdRange.outside': 'Nuty poza zakresem',
+  'kbdRange.outsideHelp': 'Przesuń je na klawisze, które grasz.',
+  'kbdRange.band': 'Przeciągnij, aby przesunąć zakres. Krawędzie zmieniają rozmiar.',
+  'kbdRange.fit': 'Dopasuj do zakresu',
+  'kbdRange.fitTip':
+    'Przesuwa nuty spoza zakresu o całe oktawy, tak aby trafiły na klawisze, które możesz zagrać.',
+  'kbdRange.fitOn': 'Wł.',
+  'kbdRange.fitOff': 'Wył.',
+
   'onboarding.localeDetected': 'Język interfejsu: {language} · zmień w sekcji Ustawienia',
 }
 

@@ -478,6 +478,54 @@ const es: Messages = {
   'toast.recording.empty': 'Nada grabado - toca algunas notas mientras Grabar está activo.',
   'toast.updated': 'Actualizado a la última versión',
 
+  // ── Keyboard range ─────────────────────────────────────────
+  'kbdRange.title': 'Tesitura del teclado',
+  'kbdRange.tip':
+    'El piano en pantalla sigue mostrando 88 teclas. Esta ventana es lo que toca tu controlador: el MIDI se transpone para que su tecla más grave coincida con la ventana. El modo espera omite las notas fuera de ella.',
+  'kbdRange.aria': 'Tesitura de {low} a {high}, {count} teclas',
+  'kbdRange.keyCount': '{count} teclas',
+  'kbdRange.semitoneDown': 'Bajar el rango un semitono',
+  'kbdRange.semitoneUp': 'Subir el rango un semitono',
+  'kbdRange.octaveDown': 'Bajar el rango una octava',
+  'kbdRange.octaveUp': 'Subir el rango una octava',
+  'kbdRange.start': 'Nota más grave',
+  'kbdRange.end': 'Nota aguda',
+  'kbdRange.highDown': 'Bajar la nota aguda',
+  'kbdRange.highUp': 'Subir la nota aguda',
+  'kbdRange.size': 'Número de teclas',
+  'kbdRange.follow': 'Seguir el MIDI',
+  'kbdRange.followTip':
+    'Antes de calibrar, desplaza la ventana para incluir las notas MIDI que caen fuera.',
+  'kbdRange.full': 'Piano completo',
+  'kbdRange.presets': 'Tamaños',
+  'kbdRange.picker': 'Arrastra para mover, los bordes para cambiar el tamaño, o pulsa una tecla',
+  'kbdRange.calibrate': 'Pulsa tu tecla más grave',
+  'kbdRange.calibrateShort': 'Tecla grave',
+  'kbdRange.calibrateArmed': 'Pulsa la tecla más grave de tu teclado…',
+  'kbdRange.calibrateArmedShort': 'Escuchando…',
+  'kbdRange.calibrateTip':
+    'La siguiente tecla MIDI se guarda como la nota más grave del controlador, y la ventana se asigna a ella.',
+  'kbdRange.controllerLow': 'Calibrado. La tecla más grave es {note}.',
+  'kbdRange.controllerUnset':
+    'Sin calibrar. Hasta que pulses tu tecla más grave, se asume que es {note}: el do central, la octava por defecto del ROLI Piano M (ROLI la llama C3). Esa tecla toca el inicio de esta ventana.',
+  'kbdRange.controllerUnsetGeneric':
+    'Sin calibrar. Pulsa tu tecla más grave para alinear esta ventana con tu controlador.',
+  'kbdRange.notCalibrated': 'Sin calibrar',
+  'kbdRange.calibratedBadge': 'Calibrado {note}',
+  'kbdRange.collapse': 'Contraer',
+  'kbdRange.minimise': 'Minimizar',
+  'kbdRange.restore': 'Mostrar la tesitura',
+  'kbdRange.calibrateSection': 'Calibrar',
+  'kbdRange.calibrateHelp': 'Alinea la tecla más grave del controlador.',
+  'kbdRange.outside': 'Notas fuera del rango',
+  'kbdRange.outsideHelp': 'Desplázalas a teclas que puedes tocar.',
+  'kbdRange.band': 'Arrastra para mover el rango. Los bordes cambian el tamaño.',
+  'kbdRange.fit': 'Ajustar a tu rango',
+  'kbdRange.fitTip':
+    'Desplaza por octavas enteras las notas fuera de tu rango para que caigan en teclas que puedes tocar.',
+  'kbdRange.fitOn': 'Sí',
+  'kbdRange.fitOff': 'No',
+
   'onboarding.localeDetected': 'Mostrando en {language} · cambia en Ajustes',
 }
 

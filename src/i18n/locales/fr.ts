@@ -485,6 +485,54 @@ const fr: Messages = {
     'Rien d’enregistré - jouez quelques notes pendant que Record est activé.',
   'toast.updated': 'Mis à jour vers la dernière version',
 
+  // ── Keyboard range ─────────────────────────────────────────
+  'kbdRange.title': 'Tessiture du clavier',
+  'kbdRange.tip':
+    'Le piano à l’écran reste à 88 touches. Cette fenêtre est ce que joue votre contrôleur : le MIDI est transposé pour que sa touche la plus grave corresponde à la fenêtre. Le mode attente ignore les notes hors de celle-ci.',
+  'kbdRange.aria': 'Tessiture de {low} à {high}, {count} touches',
+  'kbdRange.keyCount': '{count} touches',
+  'kbdRange.semitoneDown': 'Descendre la tessiture d’un demi-ton',
+  'kbdRange.semitoneUp': 'Monter la tessiture d’un demi-ton',
+  'kbdRange.octaveDown': 'Descendre la tessiture d’une octave',
+  'kbdRange.octaveUp': 'Monter la tessiture d’une octave',
+  'kbdRange.start': 'Note la plus grave',
+  'kbdRange.end': 'Note aiguë',
+  'kbdRange.highDown': 'Baisser la note aiguë',
+  'kbdRange.highUp': 'Monter la note aiguë',
+  'kbdRange.size': 'Nombre de touches',
+  'kbdRange.follow': 'Suivre le MIDI',
+  'kbdRange.followTip':
+    'Avant le calibrage, décale la fenêtre pour inclure les notes MIDI qui tombent en dehors.',
+  'kbdRange.full': 'Piano complet',
+  'kbdRange.presets': 'Tailles',
+  'kbdRange.picker': 'Glissez pour déplacer, les bords pour redimensionner, ou cliquez une touche',
+  'kbdRange.calibrate': 'Appuyez sur votre touche la plus grave',
+  'kbdRange.calibrateShort': 'Touche grave',
+  'kbdRange.calibrateArmed': 'Appuyez sur la touche la plus grave du clavier…',
+  'kbdRange.calibrateArmedShort': 'Écoute…',
+  'kbdRange.calibrateTip':
+    'La prochaine touche MIDI devient la note la plus grave du contrôleur, et la fenêtre s’aligne dessus.',
+  'kbdRange.controllerLow': 'Calibré. La touche la plus grave est {note}.',
+  'kbdRange.controllerUnset':
+    'Non calibré. Tant que vous n’appuyez pas sur votre touche la plus grave, elle est supposée être {note} — le do médium, l’octave par défaut du ROLI Piano M (ROLI l’appelle C3). Cette touche joue le début de la fenêtre.',
+  'kbdRange.controllerUnsetGeneric':
+    'Non calibré. Appuyez sur votre touche la plus grave pour aligner cette fenêtre sur votre contrôleur.',
+  'kbdRange.notCalibrated': 'Non calibré',
+  'kbdRange.calibratedBadge': 'Calibré {note}',
+  'kbdRange.collapse': 'Réduire',
+  'kbdRange.minimise': 'Réduire au minimum',
+  'kbdRange.restore': 'Afficher la tessiture',
+  'kbdRange.calibrateSection': 'Calibrer',
+  'kbdRange.calibrateHelp': 'Alignez la touche la plus grave du contrôleur.',
+  'kbdRange.outside': 'Notes hors tessiture',
+  'kbdRange.outsideHelp': 'Décalez-les sur des touches jouables.',
+  'kbdRange.band': 'Glissez pour déplacer la tessiture. Les bords changent la taille.',
+  'kbdRange.fit': 'Ajuster à votre tessiture',
+  'kbdRange.fitTip':
+    'Décale d’octaves entières les notes hors de votre tessiture pour les ramener sur des touches jouables.',
+  'kbdRange.fitOn': 'Oui',
+  'kbdRange.fitOff': 'Non',
+
   'onboarding.localeDetected': 'Affichage en {language} · changez dans Réglages',
 }
 

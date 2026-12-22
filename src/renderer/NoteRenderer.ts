@@ -1,4 +1,5 @@
 import { Container, Graphics } from 'pixi.js'
+import { getKeyboardRange, placedPitch } from '../core/keyboardRange'
 import { isBlackKey, type MidiTrack } from '../core/midi/types'
 import { NotePainter } from './NotePainter'
 import { NoteLabelLayer } from './noteLabels'
@@ -67,14 +68,17 @@ export class NoteRenderer {
         practiceFocusTrackIds !== null && !practiceFocusTrackIds.has(track.id)
 
       const [lo, hi] = visibleNoteRange(track.notes, visStart, visEnd)
+      const rangePrefs = getKeyboardRange()
       for (let ni = lo; ni < hi; ni++) {
         const note = track.notes[ni]!
+        const placed = track.isDrum ? { pitch: note.pitch } : placedPitch(note.pitch, rangePrefs)
+        if (!placed) continue
         // No key under this pitch (off the 88 keys, or a narrowed viewport):
         // skip rather than paint a zero-width bar at x = 0.
-        if (!viewport.hasKey(note.pitch)) continue
+        if (!viewport.hasKey(placed.pitch)) continue
 
-        const x = viewport.pitchToX(note.pitch)
-        const w = Math.max(viewport.pitchWidth(note.pitch) - 1, 2)
+        const x = viewport.pitchToX(placed.pitch)
+        const w = Math.max(viewport.pitchWidth(placed.pitch) - 1, 2)
         const timeDelta = note.time - currentTime
         const noteBottom = Math.min(viewport.timeOffsetToY(timeDelta), nowLineY)
         const y = viewport.timeOffsetToY(timeDelta + note.duration)
@@ -96,9 +100,9 @@ export class NoteRenderer {
           currentTime,
           note.time,
           active,
-          isBlackKey(note.pitch),
+          isBlackKey(placed.pitch),
         )
-        labels?.place(note.pitch, x, w, noteBottom, Math.max(noteBottom - y, 3), noteColor, alpha)
+        labels?.place(placed.pitch, x, w, noteBottom, Math.max(noteBottom - y, 3), noteColor, alpha)
       }
     }
 

@@ -458,6 +458,53 @@ const ja: Messages = {
   'toast.recording.empty': '何も録音されていません。録音をオンにして音を弾いてみてください。',
   'toast.updated': '最新バージョンに更新しました',
 
+  // ── Keyboard range ─────────────────────────────────────────
+  'kbdRange.title': '鍵盤の音域',
+  'kbdRange.tip':
+    '画面の鍵盤は常に 88 鍵です。この範囲がコントローラーの演奏音域です。MIDI は最低鍵が範囲の最低音になるよう移調されます。待機モードは範囲外の音をスキップします。',
+  'kbdRange.aria': '音域 {low} から {high}、{count} 鍵',
+  'kbdRange.keyCount': '{count} 鍵',
+  'kbdRange.semitoneDown': '音域を半音下げる',
+  'kbdRange.semitoneUp': '音域を半音上げる',
+  'kbdRange.octaveDown': '音域を1オクターブ下げる',
+  'kbdRange.octaveUp': '音域を1オクターブ上げる',
+  'kbdRange.start': '最低音',
+  'kbdRange.end': '最高音',
+  'kbdRange.highDown': '最高音を下げる',
+  'kbdRange.highUp': '最高音を上げる',
+  'kbdRange.size': '鍵の数',
+  'kbdRange.follow': 'MIDIに追従',
+  'kbdRange.followTip':
+    'キャリブレーション前は、範囲外の MIDI ノートが来ると範囲をずらして含めます。',
+  'kbdRange.full': '88鍵',
+  'kbdRange.presets': 'サイズ',
+  'kbdRange.picker': 'ドラッグで移動、端でサイズ変更、鍵のクリックでジャンプ',
+  'kbdRange.calibrate': '一番低い鍵を押す',
+  'kbdRange.calibrateShort': '最低鍵',
+  'kbdRange.calibrateArmed': 'キーボードの一番低い鍵を押してください…',
+  'kbdRange.calibrateArmedShort': '待機中…',
+  'kbdRange.calibrateTip':
+    '次に押した MIDI 鍵をコントローラーの最低音として覚え、範囲をそこへ対応させます。',
+  'kbdRange.controllerLow': '調整済み。最低音は {note} です。',
+  'kbdRange.controllerUnset':
+    '未調整です。一番低い鍵を押すまで、その鍵は {note}（中央のド、ROLI Piano M の初期オクターブ。ROLI では C3）とみなします。その鍵がこの範囲の最低音になります。',
+  'kbdRange.controllerUnsetGeneric':
+    '未調整です。一番低い鍵を押すと、この範囲がコントローラーに揃います。',
+  'kbdRange.notCalibrated': '未調整',
+  'kbdRange.calibratedBadge': '調整済み {note}',
+  'kbdRange.collapse': '折りたたむ',
+  'kbdRange.minimise': '最小化',
+  'kbdRange.restore': '鍵盤の音域を表示',
+  'kbdRange.calibrateSection': '調整',
+  'kbdRange.calibrateHelp': 'コントローラーの最低音を揃えます。',
+  'kbdRange.outside': '音域外の音',
+  'kbdRange.outsideHelp': '弾ける鍵へオクターブ単位で移します。',
+  'kbdRange.band': 'ドラッグで音域を移動。端でサイズを変更。',
+  'kbdRange.fit': '音域に合わせる',
+  'kbdRange.fitTip': '音域外の音をオクターブ単位でずらし、弾ける鍵に収めます。',
+  'kbdRange.fitOn': 'オン',
+  'kbdRange.fitOff': 'オフ',
+
   'onboarding.localeDetected': '{language} で表示中 · 「設定」で変更できます',
 }
 

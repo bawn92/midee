@@ -1,5 +1,6 @@
-import { describe, expect, it, vi } from 'vitest'
-import { type MidiFile, nominalTempoMap } from '../../../core/midi/types'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { setKeyboardRange } from '../../../core/keyboardRange'
+import { MIDI_MIN, type MidiFile, nominalTempoMap } from '../../../core/midi/types'
 import type { AppServices } from '../../../core/services'
 import { createLearnState, type LearnState } from '../../core/LearnState'
 import { cycleSpeedPreset, PlayAlongEngine } from './engine'
@@ -73,6 +74,7 @@ function makeRenderer() {
     setPracticeTrackFocus: (ids: Iterable<string> | null) => {
       focusCalls.push(ids ? Array.from(ids) : null)
     },
+    setPlayableRange: vi.fn(),
     get focusCalls() {
       return focusCalls
     },
@@ -164,6 +166,10 @@ function makeServices(): {
     },
   }
 }
+
+beforeEach(() => {
+  setKeyboardRange({ start: MIDI_MIN, size: 88, followMidi: false, fitToRange: true })
+})
 
 describe('PlayAlongEngine', () => {
   it('applies speed preset to clock and synth', () => {
@@ -863,5 +869,69 @@ describe('PlayAlongEngine loop seed width', () => {
     engine.attach(short)
     engine.toggleLoop(2)
     expect(engine.state.loopRegion).toEqual({ start: 0, end: 5 })
+  })
+})
+
+describe('PlayAlongEngine keyboard range', () => {
+  afterEach(() => {
+    setKeyboardRange({ start: MIDI_MIN, size: 88, followMidi: false, fitToRange: true })
+  })
+
+  it('keeps waiting on the folded pitches when the window moves', () => {
+    const { services, clock, learnState } = makeServices()
+    const engine = new PlayAlongEngine({ services, learnState })
+    engine.attach(makeMidi())
+    engine.setWaitEnabled(true)
+    engine.play()
+
+    clock.emit(2.01)
+    expect(engine.practice.isWaiting).toBe(true)
+    expect(clock.playing).toBe(false)
+
+    setKeyboardRange({ start: 72, size: 24 })
+    expect(engine.practice.isWaiting).toBe(true)
+    expect(clock.playing).toBe(false)
+    expect([...(engine.practice.peekNextStep()?.pitches ?? [])].sort()).toEqual([72, 76, 79])
+    engine.detach()
+  })
+
+  it('resumes playback when fit is off and the waited notes leave the range', () => {
+    const { services, clock, learnState } = makeServices()
+    const engine = new PlayAlongEngine({ services, learnState })
+    setKeyboardRange({ fitToRange: false })
+    engine.attach(makeMidi())
+    engine.setWaitEnabled(true)
+    engine.play()
+
+    clock.emit(2.01)
+    expect(engine.practice.isWaiting).toBe(true)
+
+    setKeyboardRange({ start: 72, size: 24, fitToRange: false })
+    expect(engine.practice.isWaiting).toBe(false)
+    expect(clock.playing).toBe(true)
+    expect(learnState.state.status).toBe('playing')
+    engine.detach()
+  })
+
+  it('waits on a note folded into the range when fit-to-range is on', () => {
+    const { services, clock, learnState } = makeServices()
+    const engine = new PlayAlongEngine({ services, learnState })
+    setKeyboardRange({ start: 60, size: 12, fitToRange: true })
+    engine.attach(makeMidi())
+    engine.setWaitEnabled(true)
+    engine.play()
+
+    clock.emit(2.01)
+    engine.practice.notePressed(60)
+    engine.practice.notePressed(64)
+    engine.practice.notePressed(67)
+
+    clock.emit(4.01)
+    expect([...(engine.practice.peekNextStep()?.pitches ?? [])].sort()).toEqual([60, 65, 69])
+    engine.practice.notePressed(60)
+    engine.practice.notePressed(65)
+    const outcome = engine.practice.notePressed(69)
+    expect(outcome.kind).toBe('advanced')
+    engine.detach()
   })
 })

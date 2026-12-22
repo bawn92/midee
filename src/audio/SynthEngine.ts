@@ -1,4 +1,5 @@
 import { getContext, getTransport, immediate, Part, start as toneStart } from 'tone'
+import { getKeyboardRange, placedPitch } from '../core/keyboardRange'
 import { audibleDuration, type MidiFile } from '../core/midi/types'
 import { createEventSignal } from '../store/eventSignal'
 import type { AudioEngine } from './AudioEngine'
@@ -99,6 +100,13 @@ export class SynthEngine implements AudioEngine {
     return this.currentId
   }
 
+  // The pause-resume shortcut replays the Part built at the last `play()`.
+  // Fit-to-range changes the pitches in that Part, so the next play must
+  // rebuild even when the playhead has not moved.
+  invalidateScheduledPitches(): void {
+    this.scheduledFromTime = -1
+  }
+
   private ensureInstrument(id: InstrumentId): Promise<InstrumentRuntime> {
     const cached = this.instruments.get(id)
     if (cached) return Promise.resolve(cached)
@@ -178,10 +186,11 @@ export class SynthEngine implements AudioEngine {
       }
       for (let i = lo; i < notes.length; i++) {
         const note = notes[i]!
+        const placed = track.isDrum ? null : placedPitch(note.pitch, getKeyboardRange())
         partEvents.push([
           note.time - fromTime,
           {
-            note: midiToNoteName(note.pitch),
+            note: midiToNoteName(placed?.pitch ?? note.pitch),
             duration: audibleDuration(note),
             velocity: note.velocity,
             trackId: track.id,
