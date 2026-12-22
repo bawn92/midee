@@ -175,7 +175,7 @@ test.describe('play-along HUD', () => {
       expect(scrub.x).toBeGreaterThanOrEqual(hud.x - 1)
       expect(scrub.x + scrub.width).toBeLessThanOrEqual(hud.x + hud.width + 1)
 
-      // Not painting through the score. This must be a 2D test: below 440px the
+      // Not painting through the score. This must be a 2D test: below 500px the
       // score wraps to its own row, where comparing x-edges alone reports a
       // huge phantom overlap.
       const overlapX =
