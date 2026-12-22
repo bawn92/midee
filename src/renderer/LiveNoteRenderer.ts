@@ -1,6 +1,7 @@
 import type { Container } from 'pixi.js'
+import { isBlackKey } from '../core/midi/types'
 import type { LiveNote, LiveNoteStore } from '../midi/LiveNoteStore'
-import { LightNotes } from './LightNotes'
+import { NotePainter } from './NotePainter'
 import { liveNoteColor, type Theme } from './theme'
 import type { Viewport } from './viewport'
 
@@ -19,14 +20,19 @@ import type { Viewport } from './viewport'
 const GHOST_ALPHA_SCALE = 0.45
 
 export class LiveNoteRenderer {
-  private light = new LightNotes()
+  private painter = new NotePainter()
 
   get container(): Container {
-    return this.light.container
+    return this.painter.container
   }
 
   constructor(private theme: Theme) {
-    this.light.container.label = 'live-notes'
+    this.painter.container.label = 'live-notes'
+  }
+
+  /** 0 = light, 1 = solid bars. */
+  setSolid(solid: number): void {
+    this.painter.setSolid(solid)
   }
 
   draw(
@@ -35,7 +41,7 @@ export class LiveNoteRenderer {
     currentTime: number,
     viewport: Viewport,
   ): void {
-    this.light.begin(viewport.nowLineY)
+    this.painter.begin(viewport.nowLineY)
     if (loop !== null) {
       for (const note of loop.releasedNotes)
         this.drawOne(note, currentTime, viewport, false, GHOST_ALPHA_SCALE)
@@ -45,7 +51,7 @@ export class LiveNoteRenderer {
     for (const note of primary.releasedNotes) this.drawOne(note, currentTime, viewport, false, 1)
     for (const note of primary.heldNotes.values())
       this.drawOne(note, currentTime, viewport, true, 1)
-    this.light.end()
+    this.painter.end()
   }
 
   private drawOne(
@@ -63,7 +69,7 @@ export class LiveNoteRenderer {
     const height = Math.max(heldSec * pixelsPerSecond, 3)
     const y = viewport.nowLineY - height - releasedSec * pixelsPerSecond
     if (y + height <= 0) return
-    this.light.place(
+    this.painter.place(
       viewport.pitchToX(note.pitch),
       y,
       Math.max(viewport.pitchWidth(note.pitch) - 1, 2),
@@ -73,6 +79,7 @@ export class LiveNoteRenderer {
       currentTime,
       note.startTime,
       lit,
+      isBlackKey(note.pitch),
     )
   }
 
@@ -81,10 +88,10 @@ export class LiveNoteRenderer {
   }
 
   clear(): void {
-    this.light.clear()
+    this.painter.clear()
   }
 
   destroy(): void {
-    this.light.destroy()
+    this.painter.destroy()
   }
 }

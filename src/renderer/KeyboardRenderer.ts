@@ -2,6 +2,7 @@ import type { Application, Ticker } from 'pixi.js'
 import { Container, Graphics, RenderTexture, Sprite, Texture, TilingSprite } from 'pixi.js'
 import { isBlackKey, MIDI_MAX, MIDI_MIN } from '../core/midi/types'
 import { keyRect } from './keyGeometry'
+import type { KeyWindow } from './pianoFocus'
 import { liveNoteColor, type Theme } from './theme'
 import type { Viewport } from './viewport'
 
@@ -111,6 +112,7 @@ export class KeyboardRenderer {
     const { keyboardHeight, canvasWidth, pitchMin, pitchMax } = viewport.config
     const positions = viewport.getAllKeyPositions()
     this.viewport = viewport
+    const { resolution } = this.app.renderer
 
     // Skip the destroy+re-bake when every input to the bake is unchanged. All
     // the baked pixels depend on: canvas width, keyboard height, the pitch
@@ -119,9 +121,11 @@ export class KeyboardRenderer {
     // a theme re-apply or redundant rebuildStaticLayers() into a no-op.
     const sig =
       `${canvasWidth}x${keyboardHeight}|${pitchMin ?? 21}-${pitchMax ?? 108}|` +
-      `${this.theme.whiteKey}.${this.theme.blackKey}.${this.theme.keyBorder}|y=${yOffset}`
+      `${this.theme.whiteKey}.${this.theme.blackKey}.${this.theme.keyBorder}|y=${yOffset}|` +
+      `r=${resolution}`
     if (sig === this.lastBuildSignature && this.whiteSprite && this.blackSprite) return
     this.lastBuildSignature = sig
+    this.activeLayerDirty = true
 
     // Destroy previous textures/sprites to avoid memory leaks. destroy()
     // also removes the sprite from its parent container.
@@ -184,7 +188,11 @@ export class KeyboardRenderer {
     })
     whiteBake.addChild(noise)
 
-    this.whiteTexture = RenderTexture.create({ width: canvasWidth, height: keyboardHeight })
+    this.whiteTexture = RenderTexture.create({
+      width: canvasWidth,
+      height: keyboardHeight,
+      resolution,
+    })
     this.app.renderer.render({ container: whiteBake, target: this.whiteTexture })
     whiteBake.destroy({ children: true })
     noiseTex.destroy(true)
@@ -228,7 +236,11 @@ export class KeyboardRenderer {
     }
     blackBake.addChild(blackLayer)
 
-    this.blackTexture = RenderTexture.create({ width: canvasWidth, height: keyboardHeight })
+    this.blackTexture = RenderTexture.create({
+      width: canvasWidth,
+      height: keyboardHeight,
+      resolution,
+    })
     this.app.renderer.render({ container: blackBake, target: this.blackTexture })
     blackBake.destroy({ children: true })
 
@@ -254,6 +266,23 @@ export class KeyboardRenderer {
     // Force a redraw of the hint layer on the next setPracticeHints call —
     // the geometry depends on the freshly-built viewport.
     this.practiceSignature = ''
+  }
+
+  // Hold the baked keys up to a moving camera. Baking on every frame of a move
+  // would stall, so the last bake, which has to cover the whole move, is
+  // stretched instead; `build` lays down sharp keys once the camera rests.
+  follow(viewport: Viewport, baked: KeyWindow, yOffset: number): void {
+    const { canvasWidth, keyboardHeight, window: camera } = viewport.config
+    if (!camera || !this.whiteSprite || !this.blackSprite) return
+    for (const sprite of [this.whiteSprite, this.blackSprite]) {
+      sprite.position.set(((baked.start - camera.start) * canvasWidth) / camera.count, yOffset)
+      sprite.setSize((canvasWidth * baked.count) / camera.count, keyboardHeight)
+    }
+    this.whiteActiveLayer.y = yOffset
+    this.blackActiveLayer.y = yOffset
+    this.activeLayerDirty = true
+    this.lastBuildSignature = ''
+    this.drawPracticeHints()
   }
 
   // Called every frame — draws only the keys that are currently pressed, each

@@ -28,8 +28,8 @@ vi.mock('pixi.js', () => {
   }
   return { Container: MockContainer, Graphics: MockGraphics }
 })
-vi.mock('./LightNotes', () => ({
-  LightNotes: class {
+vi.mock('./NotePainter', () => ({
+  NotePainter: class {
     container = new Container()
     begin = light.begin
     place = light.place

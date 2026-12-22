@@ -6,7 +6,7 @@
 // browser AudioContext. `app.ts` re-imports these; there is intentionally no
 // behavioral change.
 
-import type { MidiFile } from '../core/midi/types'
+import { MIDI_MAX, MIDI_MIN, type MidiFile } from '../core/midi/types'
 import type { ExportFocus, ExportResolution, ExportSpeed } from '../ui/ExportModal'
 import type { ExportStage } from './VideoExporter'
 
@@ -45,7 +45,8 @@ export function exportFraming(
 ): { pitchRange?: { min: number; max: number }; pixelsPerSecond?: number } {
   if (!isSocialPreset(settings.resolution)) return {}
   return {
-    ...(settings.focus === 'fit' ? { pitchRange: fitPitchRange(midi) } : {}),
+    // Spelled out for "all keys" too: the live view may be zoomed in to a few.
+    pitchRange: settings.focus === 'fit' ? fitPitchRange(midi) : { min: MIDI_MIN, max: MIDI_MAX },
     pixelsPerSecond: speedToPps(settings.speed),
   }
 }

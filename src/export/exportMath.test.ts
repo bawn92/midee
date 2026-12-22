@@ -454,11 +454,11 @@ describe('exportFraming', () => {
     expect(exportFraming({ resolution: '1080p', focus: 'fit', speed: 'drama' }, midi)).toEqual({})
   })
 
-  it('applies fit + fall speed for social formats, fall only for all-keys', () => {
+  it('applies fit or the whole keyboard, and fall speed, for social formats', () => {
     const fit = exportFraming({ resolution: 'vertical', focus: 'fit', speed: 'drama' }, midi)
     expect(fit.pixelsPerSecond).toBe(120)
     expect(fit.pitchRange).toEqual({ min: 57, max: 63 })
     const all = exportFraming({ resolution: 'square', focus: 'all', speed: 'compact' }, midi)
-    expect(all).toEqual({ pixelsPerSecond: 300 })
+    expect(all).toEqual({ pitchRange: { min: 21, max: 108 }, pixelsPerSecond: 300 })
   })
 })

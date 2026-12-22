@@ -1,6 +1,6 @@
 import { Container, Graphics } from 'pixi.js'
-import type { MidiTrack } from '../core/midi/types'
-import { LightNotes } from './LightNotes'
+import { isBlackKey, type MidiTrack } from '../core/midi/types'
+import { NotePainter } from './NotePainter'
 import { NoteLabelLayer } from './noteLabels'
 import { getTrackColor, type Theme } from './theme'
 import { type Viewport, visibleNoteRange } from './viewport'
@@ -10,9 +10,9 @@ const PRACTICE_INACTIVE_ALPHA_SCALE = 0.24
 export class NoteRenderer {
   readonly container: Container
 
-  // Pitch-class labels ("E", "F♯") on the notes: opt-in, above the light.
+  // Pitch-class labels ("E", "F♯") on the notes: opt-in, above the notes.
   private labels = new NoteLabelLayer()
-  private light = new LightNotes()
+  private painter = new NotePainter()
   // One shared mask consumes notes at the keys, so a note keeps its full
   // length (and its brushwork) while it sounds.
   private clip = new Graphics()
@@ -23,14 +23,19 @@ export class NoteRenderer {
     this.container = new Container()
     this.container.label = 'notes'
     this.clip.label = 'note-consumption-clip'
-    this.light.container.mask = this.clip
+    this.painter.container.mask = this.clip
     this.container.addChild(this.clip)
-    this.container.addChild(this.light.container)
+    this.container.addChild(this.painter.container)
     this.container.addChild(this.labels.container)
   }
 
   setLabelsEnabled(on: boolean): void {
     this.labels.setEnabled(on)
+  }
+
+  /** 0 = light, 1 = solid bars. */
+  setSolid(solid: number): void {
+    this.painter.setSolid(solid)
   }
 
   draw(
@@ -47,7 +52,7 @@ export class NoteRenderer {
       this.clipHeight = nowLineY
       this.clip.clear().rect(0, 0, canvasWidth, nowLineY).fill(0xffffff)
     }
-    this.light.begin(nowLineY)
+    this.painter.begin(nowLineY)
     const labels = this.labels.isActive ? this.labels : null
     labels?.begin()
 
@@ -81,7 +86,7 @@ export class NoteRenderer {
         const active =
           !practiceInactive && note.time <= currentTime && note.time + note.duration > currentTime
 
-        this.light.place(
+        this.painter.place(
           x,
           y,
           w,
@@ -91,13 +96,14 @@ export class NoteRenderer {
           currentTime,
           note.time,
           active,
+          isBlackKey(note.pitch),
         )
         labels?.place(note.pitch, x, w, noteBottom, Math.max(noteBottom - y, 3), noteColor, alpha)
       }
     }
 
     labels?.end()
-    this.light.end()
+    this.painter.end()
   }
 
   updateTheme(theme: Theme): void {
@@ -106,11 +112,11 @@ export class NoteRenderer {
 
   clear(): void {
     this.labels.clear()
-    this.light.clear()
+    this.painter.clear()
   }
 
   destroy(): void {
-    this.light.destroy()
+    this.painter.destroy()
     this.container.destroy({ children: true })
   }
 }

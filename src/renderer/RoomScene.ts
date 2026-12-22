@@ -1,7 +1,7 @@
 import { Container, Graphics, Mesh, MeshGeometry, RenderTexture, Sprite, Texture } from 'pixi.js'
 import clubUrl from '../assets/rooms/club.webp'
 import winterUrl from '../assets/rooms/winter.webp'
-import { coverPainting, PAINTING_W, ROOM_LAYOUTS, type RoomLayout } from './roomLayout'
+import { coverPainting, PAINTING_H, PAINTING_W, ROOM_LAYOUTS, type RoomLayout } from './roomLayout'
 import type { RoomId } from './theme'
 
 // The room behind the keys: a painting, with the lamps, smoke and snow in it
@@ -20,6 +20,11 @@ const DIM_SEC = 0.9
 // How far the painting drops while music plays, so the notes carry the light.
 const HOUSE_LIGHTS_DOWN = 0.36
 const SNOWFLAKES = 90
+// Moved in to the piano, the painting goes out of focus: closer, darker, and
+// only its colours left.
+const FOCUS_PUSH_IN = 0.4
+const WASH_SHARE = 0.72
+const FOCUS_LEVEL = 0.8
 
 const PAINTINGS: Record<RoomId, string> = { club: clubUrl, winter: winterUrl }
 
@@ -41,6 +46,7 @@ export class RoomScene {
   private dimTarget = 0
   private width = 1
   private height = 1
+  private focus = 0
   private glow = makeGlow()
   private disposed = false
 
@@ -83,7 +89,7 @@ export class RoomScene {
           return
         }
         const room = new Room(ROOM_LAYOUTS[id], texture, this.glow)
-        room.layout(this.width, this.height)
+        room.layout(this.width, this.height, this.focus)
         this.rooms[id] = room
         if (this.wanted === id) {
           this.show(room)
@@ -106,8 +112,21 @@ export class RoomScene {
     this.sheet.resize(this.width, this.height, resolution)
     this.sheetQuad.scale.set(this.width, this.height)
     this.sheetQuad.position.set(this.width / 2, this.height / 2)
+    this.frame(this.height)
+  }
+
+  /**
+   * Reframe the painting within the sheet already laid out, which has to be at
+   * least this tall: cheap enough for every frame of a camera move.
+   */
+  frame(height: number): void {
     this.stale = true
-    for (const room of Object.values(this.rooms)) room.layout(this.width, this.height)
+    for (const room of Object.values(this.rooms)) room.layout(this.width, height, this.focus)
+  }
+
+  /** 0 = the room as painted, 1 = moved in to the piano. Takes effect on the next `frame`. */
+  setFocus(focus: number): void {
+    this.focus = focus
   }
 
   /** `playing` brings the house lights down. */
@@ -123,8 +142,8 @@ export class RoomScene {
     const moved = step !== this.step
     this.step = step
     for (const room of [this.leaving, this.shown]) {
-      room?.light(this.dim)
-      if (moved) room?.move(step / SCENE_FPS)
+      room?.light(this.dim, this.focus)
+      if (moved || this.stale) room?.move(step / SCENE_FPS)
     }
     if (!this.shown || !(moved || this.stale)) return
     this.stale = false
@@ -206,6 +225,9 @@ class Room {
   raised = 0
 
   private painting: Mesh
+  private wash: Mesh
+  private snow: Container | null = null
+  private focus = 0
   private flames: Flame[] = []
   private haze: Mesh[] = []
   private flakes: Flake[] = []
@@ -222,6 +244,11 @@ class Room {
     this.painting.position.set(PAINTING_W / 2, height / 2)
     this.container.addChild(this.painting)
     if (room.panes.length > 0) this.hangSnow()
+    const blurred = makeWash(texture, room.wash)
+    this.owned.push(blurred)
+    this.wash = layer(blurred, PAINTING_W, height)
+    this.wash.position.copyFrom(this.painting.position)
+    this.container.addChild(this.wash)
     if (room.haze) this.hangHaze()
     room.lamps.forEach((lamp, i) => {
       const light = layer(glow, lamp.radius * 2, lamp.radius * 2)
@@ -238,18 +265,27 @@ class Room {
     })
   }
 
-  layout(width: number, height: number): void {
+  layout(width: number, height: number, focus: number): void {
     const p = coverPainting(this.room, width, height)
-    this.container.scale.set(p.scale)
-    this.container.position.set(p.x, p.y)
+    // The camera moves in towards the keys, at the bottom of the picture.
+    const push = 1 + focus * FOCUS_PUSH_IN
+    this.container.scale.set(p.scale * push)
+    this.container.position.set(
+      width / 2 - (width / 2 - p.x) * push,
+      height - (height - p.y) * push,
+    )
   }
 
-  light(dim: number): void {
+  light(dim: number, focus: number): void {
     this.container.alpha = smooth(this.raised)
+    this.focus = focus
     const level = 1 - smooth(dim) * HOUSE_LIGHTS_DOWN
-    // Red falls away last, as it does when a room is dimmed.
-    const channel = (k: number): number => Math.round(255 * level ** k)
-    this.painting.tint = (channel(0.92) << 16) | (channel(1) << 8) | channel(1.08)
+    this.painting.tint = lampTint(level)
+    this.painting.visible = focus < 1
+    this.wash.tint = lampTint(level * (1 + (FOCUS_LEVEL - 1) * focus))
+    this.wash.alpha = focus
+    this.wash.visible = focus > 0
+    if (this.snow) this.snow.visible = focus < 1
   }
 
   move(t: number): void {
@@ -258,7 +294,7 @@ class Room {
         Math.sin(t * 2.3 + f.phase) * 0.5 +
         Math.sin(t * 5.9 + f.phase * 1.7) * 0.3 +
         Math.sin(t * 11.3 + f.phase * 2.9) * 0.2
-      f.glow.alpha = f.strength * (1 + waver * f.flicker)
+      f.glow.alpha = f.strength * (1 + waver * f.flicker) * (1 - this.focus * 0.8)
     }
     this.haze.forEach((h, i) => {
       const side = i === 0 ? 1 : -1
@@ -266,7 +302,7 @@ class Room {
         PAINTING_W * 0.56 + side * Math.sin(t * 0.05 + i * 2) * 90,
         300 + i * 34 + Math.sin(t * 0.08 + i) * 12,
       )
-      h.alpha = 0.1 + 0.035 * Math.sin(t * 0.13 + i * 1.8)
+      h.alpha = (0.1 + 0.035 * Math.sin(t * 0.13 + i * 1.8)) * (1 - this.focus * 0.6)
     })
     for (const f of this.flakes) {
       const y = (f.y + t * f.speed) % 352
@@ -275,7 +311,7 @@ class Room {
   }
 
   destroy(): void {
-    for (const m of [this.painting, ...this.haze, ...this.flames.map((f) => f.glow)]) {
+    for (const m of [this.painting, this.wash, ...this.haze, ...this.flames.map((f) => f.glow)]) {
       m.geometry.destroy()
     }
     this.container.destroy({ children: true })
@@ -302,6 +338,7 @@ class Room {
     glass.fill(0xffffff)
     const snow = new Container()
     snow.mask = glass
+    this.snow = snow
     this.container.addChild(glass, snow)
     const random = seeded(7)
     for (let i = 0; i < SNOWFLAKES; i++) {
@@ -346,6 +383,12 @@ async function loadPainting(url: string): Promise<Texture> {
   img.src = url
   await img.decode()
   return Texture.from(img)
+}
+
+// Red falls away last, as it does when a room is dimmed.
+function lampTint(level: number): number {
+  const channel = (k: number): number => Math.round(255 * level ** k)
+  return (channel(0.92) << 16) | (channel(1) << 8) | channel(1.08)
 }
 
 function smooth(u: number): number {
@@ -406,6 +449,30 @@ function makeHaze(): Texture {
   edge.addColorStop(1, 'rgba(0,0,0,0)')
   ctx.fillStyle = edge
   ctx.fillRect(0, 0, 384, 384)
+  return Texture.from(c)
+}
+
+// The painting out of focus. Shrinking it to a few pixels and growing it back in
+// steps blurs it once, up front, with no filter to run on every frame. Only the
+// upper part is used: the foot of each painting is the piano, which is black, and
+// would leave the lower half of the roll with no colour in it.
+function makeWash(painting: Texture, { gain, gel }: RoomLayout['wash']): Texture {
+  let from = painting.source.resource as CanvasImageSource
+  let [width, height] = [painting.width, painting.height * WASH_SHARE]
+  for (const w of [256, 64, 16, 40, 96, 256]) {
+    const [c, ctx] = canvas(w, Math.round((w * PAINTING_H) / PAINTING_W))
+    ctx.imageSmoothingQuality = 'high'
+    ctx.drawImage(from, 0, 0, width, height, 0, 0, c.width, c.height)
+    from = c
+    width = c.width
+    height = c.height
+  }
+  const [c, ctx] = canvas(width, height)
+  ctx.globalCompositeOperation = 'lighter'
+  for (let i = 0; i < gain; i++) ctx.drawImage(from, 0, 0)
+  ctx.globalCompositeOperation = 'multiply'
+  ctx.fillStyle = gel
+  ctx.fillRect(0, 0, width, height)
   return Texture.from(c)
 }
 

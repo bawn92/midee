@@ -29,6 +29,9 @@ export interface RoomLayout {
   focusY: number
   lamps: readonly Lamp[]
   haze: boolean
+  // The room's colour once the painting is out of focus: how much brighter than
+  // the painting, through a gel of this colour.
+  wash: { gain: number; gel: string }
   panes: readonly Pane[]
 }
 
@@ -60,6 +63,7 @@ export const ROOM_LAYOUTS: Record<RoomId, RoomLayout> = {
     focusX: 0.56,
     focusY: 0.62,
     haze: true,
+    wash: { gain: 2, gel: '#ffb07c' },
     panes: [],
     lamps: [
       candle(342, 390, 74),
@@ -78,6 +82,7 @@ export const ROOM_LAYOUTS: Record<RoomId, RoomLayout> = {
     focusX: 0.62,
     focusY: 0.4,
     haze: false,
+    wash: { gain: 1, gel: '#ffffff' },
     panes: PANE_COLUMNS.flatMap(([x, w]) => PANE_ROWS.map(([y, h]) => ({ x, y, w, h }))),
     lamps: [
       { x: 210, y: 176, radius: 190, color: 0xffb45a, strength: 0.34, flicker: 0.07 },

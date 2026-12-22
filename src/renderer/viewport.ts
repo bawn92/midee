@@ -1,5 +1,6 @@
 import { isBlackKey, MIDI_MAX, MIDI_MIN, type MidiNote } from '../core/midi/types'
 import { BLACK_KEY_HEIGHT_RATIO } from './keyGeometry'
+import type { KeyWindow } from './pianoFocus'
 
 // The strike line sits directly on the keyboard edge so notes "land" where the
 // keys begin instead of floating relative to the HUD.
@@ -15,6 +16,9 @@ export interface ViewportConfig {
   // actual range (used by the "Fit to piece" export option).
   pitchMin?: number
   pitchMax?: number
+  // Where the camera is while it moves between two ranges. Takes over from
+  // pitchMin/pitchMax: every key is laid out, some of them off the canvas.
+  window?: KeyWindow | null
 }
 
 export class Viewport {
@@ -30,13 +34,15 @@ export class Viewport {
     const prevWidth = this.cfg.canvasWidth
     const prevMin = this.cfg.pitchMin
     const prevMax = this.cfg.pitchMax
+    const prevWindow = this.cfg.window
     this.cfg = { ...this.cfg, ...partial }
     // Key layout depends on canvasWidth and the pitch range; skip the rebuild
     // when only zoom / keyboard height / canvas height change.
     if (
       this.cfg.canvasWidth !== prevWidth ||
       this.cfg.pitchMin !== prevMin ||
-      this.cfg.pitchMax !== prevMax
+      this.cfg.pitchMax !== prevMax ||
+      this.cfg.window !== prevWindow
     )
       this.buildKeyLayout()
   }
@@ -122,8 +128,9 @@ export class Viewport {
   private buildKeyLayout(): void {
     this.keyPositions.clear()
 
-    const pMin = Math.max(MIDI_MIN, this.cfg.pitchMin ?? MIDI_MIN)
-    const pMax = Math.min(MIDI_MAX, this.cfg.pitchMax ?? MIDI_MAX)
+    const camera = this.cfg.window
+    const pMin = camera ? MIDI_MIN : Math.max(MIDI_MIN, this.cfg.pitchMin ?? MIDI_MIN)
+    const pMax = camera ? MIDI_MAX : Math.min(MIDI_MAX, this.cfg.pitchMax ?? MIDI_MAX)
 
     let wCount = 0
     for (let p = pMin; p <= pMax; p++) {
@@ -131,22 +138,23 @@ export class Viewport {
     }
     if (wCount === 0) return
 
-    const whiteW = this.cfg.canvasWidth / wCount
+    const whiteW = this.cfg.canvasWidth / (camera?.count ?? wCount)
+    const left = -(camera?.start ?? 0) * whiteW
     const blackW = whiteW * 0.58
     const blackOffset = whiteW - blackW / 2
 
     let wIndex = 0
     for (let p = pMin; p <= pMax; p++) {
       if (isBlackKey(p)) continue
-      this.keyPositions.set(p, { x: wIndex * whiteW, width: whiteW })
+      this.keyPositions.set(p, { x: left + wIndex * whiteW, width: whiteW })
       wIndex++
     }
 
     for (let p = pMin; p <= pMax; p++) {
       if (!isBlackKey(p)) continue
-      const left = this.keyPositions.get(p - 1)
-      if (!left) continue
-      this.keyPositions.set(p, { x: left.x + blackOffset, width: blackW })
+      const white = this.keyPositions.get(p - 1)
+      if (!white) continue
+      this.keyPositions.set(p, { x: white.x + blackOffset, width: blackW })
     }
   }
 }
