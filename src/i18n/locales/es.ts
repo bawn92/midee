@@ -2,24 +2,19 @@ import type { Messages } from './en'
 
 const es: Messages = {
   // ── Home / dropzone ─────────────────────────────────────────
-  'home.kicker': 'midee · visualizador MIDI',
-  'home.title.html': 'Toca <em>notas</em>,<br/>míralas florecer.',
-  'home.subtitle':
-    'Abre un archivo MIDI para visualizarlo, o toca en vivo con tu teclado, ratón o un controlador MIDI.',
+  'home.setlist.title': 'Esta noche al piano',
+  'home.setlist.sub': 'Elige una pieza y mira cómo suena, o trae tu propio archivo MIDI.',
+  'home.setlist.own': 'Abrir tu archivo MIDI',
+  'home.key.note': 'En casa, a solas',
+  'home.sound.on': 'Sonido de la sala: sí',
+  'home.sound.off': 'Sonido de la sala: no',
   'home.cta.openMidi': 'Abrir MIDI',
   'home.cta.playLive': 'Tocar en vivo',
   'home.cta.learn.title': 'Practicar y aprender',
-  'home.cta.learn.sub': 'Ejercicios guiados · piezas para practicar',
-  'home.cta.learn.badge': 'Nuevo',
-  'home.samples.label': 'o explora un ejemplo',
-  'home.recents.label': 'retoma donde lo dejaste, o explora un ejemplo',
-  'home.recentsOnly.label': 'retoma donde lo dejaste',
   'card.recent.tag': 'Reciente',
-  'card.recent.sub': 'Tu archivo · {duration}',
   'card.recent.forget': 'Quitar {name} de recientes',
   'home.dropHint.html':
     'Suelta un <code>.mid</code> en cualquier parte · toca con <kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>…',
-  'home.midi.lookingFor': 'Buscando MIDI…',
   'home.midi.ready': 'Dispositivo MIDI listo',
   'home.midi.blocked': 'Activa MIDI desde la barra superior',
   'home.midi.unavailable': 'Web MIDI no disponible en este navegador',
@@ -68,12 +63,16 @@ const es: Messages = {
   'topStrip.midi.blockedPill': 'Activar MIDI',
   'topStrip.midi.pillFallback': 'MIDI',
 
-  // ── Appearance / customize popover ──────────────────────────
-  'customize.aria': 'Apariencia',
-  'customize.title': 'Apariencia',
-  'customize.theme': 'Tema',
-  'customize.new': 'Nuevo',
-  'customize.particles': 'Partículas',
+  // ── Settings popover ──────────────────────────
+  'customize.aria': 'Ajustes',
+  'customize.title': 'Ajustes',
+  'focus.label': 'Enfoque',
+  'focus.name': 'Enfoque en el piano',
+  'focus.enter': 'Acercarse al piano (F)',
+  'focus.leave': 'Volver a la sala (F)',
+  'focus.sub': 'De cerca a las teclas, con notas que caen en barras sencillas',
+  'customize.roomSound': 'Sonido de la sala',
+  'customize.roomSound.sub': 'Murmullo en el club, viento fuera en casa',
   'customize.chord': 'Lectura de acordes',
   'customize.chord.sub': 'Nombra lo que está sonando · modo en vivo',
   'customize.noteLabels': 'Nombres de notas',
@@ -249,10 +248,8 @@ const es: Messages = {
   'doc.title.learn': 'midee · aprender',
 
   // ── Learn hub ───────────────────────────────────────────────
-  'learn.hub.recommended': 'Recomendado',
   'learn.hub.uploadMidi': 'Subir un MIDI',
   'learn.hub.startWith': 'Empezar · {name}',
-  'learn.hub.explore': 'Explorar',
   'learn.hub.comingSoon': 'Próximamente',
 
   'learn.category.playAlong': 'Tocar junto',
@@ -481,7 +478,7 @@ const es: Messages = {
   'toast.recording.empty': 'Nada grabado - toca algunas notas mientras Grabar está activo.',
   'toast.updated': 'Actualizado a la última versión',
 
-  'onboarding.localeDetected': 'Mostrando en {language} · cambia en Apariencia',
+  'onboarding.localeDetected': 'Mostrando en {language} · cambia en Ajustes',
 }
 
 export default es

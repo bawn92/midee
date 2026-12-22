@@ -1,18 +1,34 @@
-import { Application, Graphics, Sprite, type Ticker } from 'pixi.js'
+import { Application, Graphics, type Ticker } from 'pixi.js'
 import type { MasterClock } from '../core/clock/MasterClock'
 import type { MidiFile } from '../core/midi/types'
 import type { LiveNoteStore } from '../midi/LiveNoteStore'
 import { BeatGrid } from './BeatGrid'
 import { type EmitCadence, scheduleEmissions } from './emitSchedule'
-import { EmberMistStrike } from './forLater/EmberMistStrike'
-import { ENABLE_FOR_LATER_VISUALS } from './forLater/visuals'
 import { KeyboardRenderer } from './KeyboardRenderer'
+import { KeyLanes } from './KeyLanes'
 import { LiveNoteRenderer } from './LiveNoteRenderer'
-import { makeMaterialAtmosphere } from './materialAtmosphere'
 import { NoteRenderer } from './NoteRenderer'
-import { type ParticleStyle, ParticleSystem } from './ParticleSystem'
+import { ParticleSystem } from './ParticleSystem'
+import {
+  coveringRange,
+  FULL_RANGE,
+  focusKeyboardHeight,
+  type KeyWindow,
+  type PitchRange,
+  pieceFocusRange,
+  travel,
+  windowOf,
+} from './pianoFocus'
 import { layersAnimating, type RenderContext, type RenderLayer } from './RenderLayer'
-import { darkTheme, getTrackColor, liveNoteColor, type Theme } from './theme'
+import { RoomScene, SCENE_FPS } from './RoomScene'
+import {
+  clubTheme,
+  getTrackColor,
+  liveNoteColor,
+  type RoomId,
+  roomTheme,
+  type Theme,
+} from './theme'
 import { Viewport, visibleNoteRange } from './viewport'
 
 // Must match the `--keyboard-h` value in main.css :root and the reset value
@@ -57,11 +73,25 @@ function viewportKeyboardBounds(): { min: number; max: number } {
   if (min >= max) return { min: KEYBOARD_HEIGHT_MIN, max: KEYBOARD_HEIGHT_MAX }
   return { min, max }
 }
+
+function clampKeyboardHeight(px: number): number {
+  return Math.max(KEYBOARD_HEIGHT_MIN, Math.min(KEYBOARD_HEIGHT_MAX, Math.round(px)))
+}
+
+function sameFraming(a: Framing, b: Framing): boolean {
+  return (
+    a.focus === b.focus &&
+    a.keyboardHeight === b.keyboardHeight &&
+    a.window.start === b.window.start &&
+    a.window.count === b.window.count
+  )
+}
+
 const DEFAULT_PIXELS_PER_SECOND = 200
 
 // Sustained emission cadence for held notes. Initial burst fires on note-on
 // (full preset count); subsequent tiny puffs emit every `SUSTAIN_INTERVAL_SEC`
-// while the key stays held. Puff density is per-style (see ParticleSystem).
+// while the key stays held.
 const SUSTAIN_INITIAL_DELAY_SEC = 0.18
 const SUSTAIN_INTERVAL_SEC = 0.14
 const SUSTAIN_CADENCE: EmitCadence = {
@@ -76,6 +106,26 @@ const SUSTAIN_CADENCE: EmitCadence = {
 // that window is negligible next to an always-on loop.
 const IDLE_GRACE_FRAMES = 30
 
+const FOCUS_MOVE_SEC = 0.85
+
+// Where the view is framed: which keys fill the width, how tall they stand, and
+// how far (0..1) the room has given way to the piano.
+interface Framing {
+  window: KeyWindow
+  keyboardHeight: number
+  focus: number
+}
+
+// The camera on its way from one framing to another.
+interface CameraMove {
+  from: Framing
+  to: Framing
+  range: PitchRange
+  // Every key that comes into view on the way.
+  covering: PitchRange
+  elapsed: number
+}
+
 export class PianoRollRenderer {
   private app!: Application
   private viewport!: Viewport
@@ -84,20 +134,34 @@ export class PianoRollRenderer {
   private liveNoteRenderer!: LiveNoteRenderer
   private particles!: ParticleSystem
   private beatGrid!: BeatGrid
+  private keyLanes!: KeyLanes
   private nowLineGraphics!: Graphics
   private backgroundGraphics!: Graphics
-  private mistStrike: EmberMistStrike | null = null
-  private materialAtmosphere: Sprite | null = null
-  private atmosphereThemeId: string | null = null
+  private scene!: RoomScene
+  private reducedMotion: MediaQueryList | null = null
+  // Ticker cap while something is moving; 0 = the display's own rate.
+  private fullFps = 0
 
   private midi: MidiFile | null = null
   private liveNoteStore: LiveNoteStore | null = null
   private loopNoteStore: LiveNoteStore | null = null
   private visibleTrackIds = new Set<string>()
   private practiceFocusTrackIds: Set<string> | null = null
-  private theme: Theme = darkTheme
+  private theme: Theme = clubTheme
   private pixelsPerSecond = DEFAULT_PIXELS_PER_SECOND
   private keyboardHeight = DEFAULT_KEYBOARD_HEIGHT
+  // The height the keyboard goes back to when the view leaves the piano.
+  private benchHeight = DEFAULT_KEYBOARD_HEIGHT
+
+  // Piano focus: wanted by the user, and possible only with a piece loaded or
+  // an open range set. `focus` is how far the view has moved in.
+  private focusWanted = false
+  private openRange: PitchRange | null = null
+  private pieceRange: PitchRange | null = null
+  private focus = 0
+  private move: CameraMove | null = null
+  /** Fires when moving in to the piano becomes possible, or stops being so. */
+  onFocusAvailable: ((available: boolean) => void) | null = null
   private lastRenderTime = 0
 
   // Two pooled Sets swapped each frame. Keys are packed `trackIndex * 128 + pitch`
@@ -152,7 +216,7 @@ export class PianoRollRenderer {
       canvas,
       width: window.innerWidth,
       height: window.innerHeight,
-      backgroundColor: darkTheme.background,
+      backgroundColor: this.theme.background,
       antialias: true,
       // Cap the raster resolution at 2×: a dpr-3 phone would rasterize 2.25×
       // the pixels of 2× for no visible gain on falling rectangles, and the
@@ -161,17 +225,25 @@ export class PianoRollRenderer {
       autoDensity: true,
     })
 
+    // Pixi's batch shader branches over this many textures at every pixel, and
+    // the halos and haze cover a lot of them. No batch here holds more than two,
+    // so a short branch looks the same and costs weak GPUs far less.
+    this.app.renderer.limits.maxBatchableTextures = 4
+
     // Cap the render loop at 60fps on touch devices: most phone panels are
     // 60Hz anyway, and on 90/120Hz panels the battery cost of high-refresh
     // falling notes outweighs the smoothness gain. Desktop stays uncapped.
     if (window.matchMedia?.('(pointer: coarse)').matches) {
-      this.app.ticker.maxFPS = 60
+      this.fullFps = 60
+      this.app.ticker.maxFPS = this.fullFps
     }
+    this.reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)') ?? null
+    this.reducedMotion?.addEventListener('change', this.onReducedMotion)
 
     // Pick a viewport-appropriate initial keyboard height before building the
     // scene — otherwise the first paint uses the desktop 120px default even
     // on portrait phones, and a later resize would cause a flash.
-    this.keyboardHeight = computeInitialKeyboardHeight()
+    this.keyboardHeight = this.benchHeight = computeInitialKeyboardHeight()
 
     this.viewport = new Viewport({
       canvasWidth: this.app.screen.width,
@@ -197,16 +269,31 @@ export class PianoRollRenderer {
     const stage = this.app.stage
 
     // Layer order (bottom → top):
-    // 1. background  2. beat-grid  3. notes  4. live-notes  5. now-line  6. keyboard  7. particles
+    // 1. background  2. room  3. key-lanes  4. beat-grid  5. notes
+    // 6. live-notes  7. now-line  8. keyboard  9. dust
 
     this.backgroundGraphics = new Graphics()
     this.backgroundGraphics.label = 'background'
     stage.addChild(this.backgroundGraphics)
 
+    this.scene = new RoomScene(
+      (container, target) => this.app.renderer.render({ container, target, clear: true }),
+      () => !this.exportMode && (this.reducedMotion?.matches ?? false),
+      () => {
+        this.presentFrame()
+        this.wake()
+      },
+    )
+    stage.addChild(this.scene.container)
+    this.scene.enter(this.theme.id)
+
+    this.keyLanes = new KeyLanes()
+    stage.addChild(this.keyLanes.graphics)
+
     this.beatGrid = new BeatGrid()
     stage.addChild(this.beatGrid.graphics)
 
-    this.noteRenderer = new NoteRenderer(this.theme, this.app.renderer)
+    this.noteRenderer = new NoteRenderer(this.theme)
     stage.addChild(this.noteRenderer.container)
 
     this.liveNoteRenderer = new LiveNoteRenderer(this.theme)
@@ -230,6 +317,7 @@ export class PianoRollRenderer {
   private rebuildStaticLayers(): void {
     this.drawBackground()
     this.drawNowLine()
+    this.keyLanes.draw(this.viewport, this.theme, this.focus)
     this.keyboardRenderer.build(this.viewport, this.viewport.rollHeight)
     this.rebuildExternalLayers()
   }
@@ -238,89 +326,54 @@ export class PianoRollRenderer {
     const { canvasWidth, canvasHeight } = this.viewport.config
     const rollHeight = this.viewport.rollHeight
     const g = this.backgroundGraphics
-    if (this.atmosphereThemeId !== this.theme.id) {
-      this.materialAtmosphere?.destroy({ texture: true, textureSource: true })
-      this.materialAtmosphere = null
-      this.atmosphereThemeId = this.theme.id
-    }
-    if (this.theme.noteMaterial) {
-      if (!this.materialAtmosphere) {
-        this.materialAtmosphere = new Sprite(makeMaterialAtmosphere(this.theme))
-        this.materialAtmosphere.label = 'material-atmosphere'
-        this.app.stage.addChildAt(this.materialAtmosphere, 1)
-      }
-      this.materialAtmosphere.width = canvasWidth
-      this.materialAtmosphere.height = Math.max(1, rollHeight)
-    } else if (this.materialAtmosphere) {
-      this.materialAtmosphere.destroy({ texture: true, textureSource: true })
-      this.materialAtmosphere = null
-    }
     g.clear()
 
     g.rect(0, 0, canvasWidth, canvasHeight)
     g.fill({ color: this.theme.background })
 
-    // Subtle vertical lines at C notes
-    for (let pitch = 24; pitch <= 108; pitch += 12) {
-      const x = this.viewport.pitchToX(pitch)
-      g.rect(x, 0, 1, rollHeight)
-      g.fill({ color: 0xffffff, alpha: 0.025 })
-    }
-
-    // Separator line between roll and keyboard
-    g.rect(0, rollHeight, canvasWidth, 1)
-    g.fill({ color: this.theme.keyBorder })
+    this.scene.layout(canvasWidth, rollHeight, this.app.renderer.resolution)
   }
 
   private drawNowLine(): void {
     const g = this.nowLineGraphics
     g.clear()
-    if (ENABLE_FOR_LATER_VISUALS && this.theme.noteMaterial === 'ember-mist') {
-      if (!this.mistStrike) {
-        this.mistStrike = new EmberMistStrike()
-        this.app.stage.addChildAt(
-          this.mistStrike.container,
-          this.app.stage.children.indexOf(this.keyboardRenderer.container) + 1,
-        )
-      }
-      return
-    }
-    this.mistStrike?.destroy()
-    this.mistStrike = null
     const y = this.viewport.nowLineY
     const w = this.viewport.config.canvasWidth
     const glow = this.theme.nowLineGlow
 
-    // Layered soft glow above the now-line
-    g.rect(0, y - 14, w, 14)
-    g.fill({ color: glow, alpha: 0.01 })
-    g.rect(0, y - 8, w, 8)
-    g.fill({ color: glow, alpha: 0.022 })
-    g.rect(0, y - 4, w, 4)
-    g.fill({ color: glow, alpha: 0.04 })
-    g.rect(0, y - 2, w, 2)
-    g.fill({ color: glow, alpha: 0.065 })
-
-    g.rect(0, y, w, 1.5)
+    // The painting falls into shadow behind the fallboard, then a strip of
+    // felt and a worn brass edge where the keys begin. Solid bars have to be
+    // clear right down to the key, so the shadow lifts in piano focus.
+    const shadow = 1 - this.focus
+    for (let i = 0; i < 14 && shadow > 0; i++) {
+      g.rect(0, y - 56 + i * 4, w, 4)
+      g.fill({ color: this.theme.background, alpha: (0.05 + (i / 13) ** 1.6 * 0.75) * shadow })
+    }
+    g.rect(0, y - 9, w, 5)
+    g.fill({ color: glow, alpha: 0.05 })
+    g.rect(0, y - 4, w, 3)
+    g.fill({ color: this.theme.felt })
+    g.rect(0, y - 1, w, 1.5)
     g.fill({ color: this.theme.nowLine, alpha: this.theme.nowLineAlpha })
   }
 
   loadMidi(midi: MidiFile): void {
     this.midi = midi
+    this.pieceRange = pieceFocusRange(midi)
     this.visibleTrackIds = new Set(midi.tracks.map((t) => t.id))
     this.practiceFocusTrackIds = null
-    this.noteRenderer.setTracks(midi.tracks)
     this.particles.clear()
     this.prevActive.clear()
     this.currActive.clear()
+    this.reframe()
     this.renderStaticFrame(0)
   }
 
   clearMidi(): void {
     this.midi = null
+    this.pieceRange = null
     this.visibleTrackIds.clear()
     this.practiceFocusTrackIds = null
-    this.noteRenderer.setTracks([])
     this.noteRenderer.clear()
     this.liveNoteRenderer.clear()
     this.particles.clear()
@@ -329,6 +382,7 @@ export class PianoRollRenderer {
     this.scheduledEmitNext.clear()
     this.liveEmitNext.clear()
     this.beatGrid.clear()
+    this.reframe()
     this.renderStaticFrame(0)
   }
 
@@ -359,6 +413,7 @@ export class PianoRollRenderer {
   // export so the keyboard zooms onto the piece's actual range instead of
   // squeezing all 88 keys into a 1080px-wide canvas.
   setPitchRange(min: number, max: number): void {
+    this.finishMove()
     this.viewport.update({ pitchMin: min, pitchMax: max })
     this.rebuildStaticLayers()
   }
@@ -380,40 +435,178 @@ export class PianoRollRenderer {
   }
 
   setKeyboardHeight(px: number): void {
-    if (!this.applyKeyboardHeight(px)) return
+    this.finishMove()
+    this.benchHeight = clampKeyboardHeight(px)
+    if (this.focus > 0 || !this.applyKeyboardHeight(px)) return
     this.rebuildStaticLayers()
     this.presentFrame()
+  }
+
+  // ── Piano focus ──────────────────────────────────────────────────────────
+
+  /**
+   * Move in to the piano, or back to the bench. In focus the keys of the piece
+   * fill the width, notes fall as solid bars in lanes, and the room is only the
+   * colour behind them. Waits for something to focus on, so it can stay switched
+   * on across pages that have no roll.
+   */
+  setPianoFocus(on: boolean): void {
+    this.focusWanted = on
+    this.reframe()
+  }
+
+  /** The keys to focus on when no piece is loaded; null when there is no roll. */
+  setOpenRange(range: PitchRange | null): void {
+    this.openRange = range
+    this.reframe()
+  }
+
+  // Points the camera at wherever the current piece and settings say it belongs.
+  private reframe(): void {
+    const target = this.pieceRange ?? this.openRange
+    this.onFocusAvailable?.(target !== null)
+    const focused = this.focusWanted && target !== null
+    const range = focused ? target : FULL_RANGE
+    const to: Framing = {
+      window: windowOf(range),
+      keyboardHeight: this.heightFor(range, focused),
+      focus: focused ? 1 : 0,
+    }
+    const heading = this.move?.to ?? this.framing()
+    if (sameFraming(heading, to)) return
+
+    const from = this.framing()
+    const covering = coveringRange(from.window, to.window)
+    this.move = { from, to, range, covering, elapsed: 0 }
+    if (this.exportMode || this.reducedMotion?.matches) {
+      this.finishMove()
+      return
+    }
+    this.stageMove()
+    this.wake()
+  }
+
+  // Lays the room and the keys out once, large enough for the whole move, so
+  // that the move itself only slides and scales what is already painted.
+  private stageMove(): void {
+    const { move } = this
+    if (!move) return
+    const { from, to, covering } = move
+    this.drawBackground()
+    this.viewport.update({
+      window: null,
+      pitchMin: covering.min,
+      pitchMax: covering.max,
+      keyboardHeight: Math.max(from.keyboardHeight, to.keyboardHeight),
+    })
+    this.keyboardRenderer.build(this.viewport, this.viewport.rollHeight)
+    const { canvasWidth, canvasHeight } = this.viewport.config
+    this.scene.layout(
+      canvasWidth,
+      canvasHeight - Math.min(from.keyboardHeight, to.keyboardHeight),
+      this.app.renderer.resolution,
+    )
+    this.advanceMove(0)
+  }
+
+  private framing(): Framing {
+    return {
+      window: this.viewport.config.window ?? windowOf(this.pitchRange),
+      keyboardHeight: this.keyboardHeight,
+      focus: this.focus,
+    }
+  }
+
+  private heightFor(range: PitchRange, focused: boolean): number {
+    if (!focused) return this.benchHeight
+    const { canvasWidth, canvasHeight } = this.viewport.config
+    return clampKeyboardHeight(
+      focusKeyboardHeight(range, canvasWidth, canvasHeight, this.benchHeight),
+    )
+  }
+
+  private advanceMove(dt: number): void {
+    const { move } = this
+    if (!move) return
+    move.elapsed += dt
+    if (move.elapsed >= FOCUS_MOVE_SEC) {
+      this.finishMove()
+      return
+    }
+    const { from, to } = move
+    const t = move.elapsed / FOCUS_MOVE_SEC
+    const u = t * t * t * (t * (t * 6 - 15) + 10)
+    this.setFocusAmount(from.focus + (to.focus - from.focus) * u)
+    this.viewport.update({ window: travel(from.window, to.window, u) })
+    this.commitKeyboardHeight(from.keyboardHeight + (to.keyboardHeight - from.keyboardHeight) * u)
+    const { rollHeight } = this.viewport
+    this.scene.frame(rollHeight)
+    this.drawNowLine()
+    this.keyLanes.draw(this.viewport, this.theme, this.focus)
+    this.keyboardRenderer.follow(this.viewport, windowOf(move.covering), rollHeight)
+    this.rebuildExternalLayers()
+  }
+
+  // Lands the camera where it was going. Anything that measures or resizes the
+  // view calls this first, so it never works from a half-made move.
+  private finishMove(): void {
+    const { move } = this
+    if (!move) return
+    this.move = null
+    this.setFocusAmount(move.to.focus)
+    this.viewport.update({ window: null, pitchMin: move.range.min, pitchMax: move.range.max })
+    this.commitKeyboardHeight(move.to.keyboardHeight)
+    this.rebuildStaticLayers()
+    this.presentFrame()
+  }
+
+  private setFocusAmount(focus: number): void {
+    this.focus = focus
+    this.scene.setFocus(focus)
+    this.noteRenderer.setSolid(focus)
+    this.liveNoteRenderer.setSolid(focus)
   }
 
   // Clamp + commit a keyboard height without rebuilding or presenting, so a
   // caller that resizes anyway bakes the keyboard once. Returns whether it changed.
   private applyKeyboardHeight(px: number): boolean {
-    const clamped = Math.max(KEYBOARD_HEIGHT_MIN, Math.min(KEYBOARD_HEIGHT_MAX, Math.round(px)))
+    const clamped = clampKeyboardHeight(px)
     if (clamped === this.keyboardHeight) return false
-    this.keyboardHeight = clamped
-    this.viewport.update({ keyboardHeight: clamped })
-    document.documentElement.style.setProperty('--keyboard-h', `${clamped}px`)
+    this.commitKeyboardHeight(clamped)
     return true
+  }
+
+  private commitKeyboardHeight(px: number): void {
+    this.keyboardHeight = px
+    this.viewport.update({ keyboardHeight: px })
+    document.documentElement.style.setProperty('--keyboard-h', `${px}px`)
   }
 
   get currentKeyboardHeight(): number {
     return this.keyboardHeight
   }
 
-  setParticleStyle(style: ParticleStyle): void {
-    this.particles.setStyle(style)
+  // Walk into a room: its painting crossfades in, its light takes over at once.
+  setRoom(id: RoomId): void {
+    this.scene.enter(id)
+    if (this.theme.id !== id) {
+      this.theme = roomTheme(id)
+      this.app.renderer.background.color = this.theme.background
+      this.noteRenderer.updateTheme(this.theme)
+      this.liveNoteRenderer.updateTheme(this.theme)
+      this.keyboardRenderer.updateTheme(this.theme)
+      // Dust in the air keeps the colour of the light it was stirred in.
+      this.particles.clear()
+      if (this.move) this.stageMove()
+      else this.rebuildStaticLayers()
+    }
+    this.presentFrame()
+    this.wake()
   }
 
-  setTheme(theme: Theme): void {
-    this.theme = theme
-    this.app.renderer.background.color = theme.background
-    this.noteRenderer.updateTheme(theme)
-    this.liveNoteRenderer.updateTheme(theme)
-    this.keyboardRenderer.updateTheme(theme)
-    // App theme selection applies the authored particle preset separately;
-    // keeping that explicit also supports saved overrides and export settings.
-    this.rebuildStaticLayers()
-    this.presentFrame()
+  // Fetch a room's painting ahead of time so the first visit doesn't wait.
+  preloadRoom(id: RoomId): void {
+    void this.scene.load(id)
   }
 
   // Public reads of renderer internals for Learn-mode overlays that compute
@@ -441,11 +634,18 @@ export class PianoRollRenderer {
   wake(): void {
     if (this.exportMode) return
     this.idleFrames = 0
+    this.setTickRate(this.fullFps)
     if (!this.app.ticker.started) this.app.ticker.start()
+  }
+
+  private setTickRate(fps: number): void {
+    if (this.app.ticker.maxFPS !== fps) this.app.ticker.maxFPS = fps
   }
 
   private onTick(clock: MasterClock, ticker: Ticker): void {
     if (this.exportMode) return
+    const moving = this.move !== null
+    if (moving) this.advanceMove(ticker.deltaMS / 1000)
     const hasLive =
       (this.liveNoteStore?.hasRenderableNotes ?? false) ||
       (this.loopNoteStore?.hasRenderableNotes ?? false)
@@ -454,10 +654,23 @@ export class PianoRollRenderer {
     // in-flight particles, or external layers (animating unless they opt out
     // via `isAnimating()`).
     const animating =
-      clock.playing || hasLive || this.particles.hasActive || layersAnimating(this.externalLayers)
+      clock.playing ||
+      moving ||
+      hasLive ||
+      this.particles.hasActive ||
+      this.scene.isTransitioning ||
+      layersAnimating(this.externalLayers)
     if (animating) {
       this.idleFrames = 0
-      this.renderFrame(clock.currentTime, ticker.deltaMS / 1000, clock.playing)
+      this.setTickRate(this.fullFps)
+      this.renderFrame(clock.currentTime, ticker.deltaMS / 1000, clock.playing, hasLive)
+      return
+    }
+    // Only the room itself is moving: lamps, smoke, snow. It is painted at
+    // SCENE_FPS, so that is all the ticker needs to run at.
+    if (this.scene.hasMotion && this.idleFrames >= IDLE_GRACE_FRAMES) {
+      this.setTickRate(SCENE_FPS)
+      this.scene.update(ticker.deltaMS / 1000, false)
       return
     }
     // Static scene. Render through a short grace window so the settled state
@@ -469,7 +682,7 @@ export class PianoRollRenderer {
     // a frame manually (presentFrame / renderStaticFrame call sites).
     if (this.idleFrames < IDLE_GRACE_FRAMES) {
       this.idleFrames++
-      if (this.midi) this.renderFrame(clock.currentTime, ticker.deltaMS / 1000, false)
+      this.renderFrame(clock.currentTime, ticker.deltaMS / 1000, false)
       return
     }
     this.app.ticker.stop()
@@ -501,8 +714,14 @@ export class PianoRollRenderer {
     this.renderStaticFrame(this.lastRenderTime)
   }
 
-  private renderFrame(currentTime: number, dt: number, emitParticles: boolean): void {
+  private renderFrame(
+    currentTime: number,
+    dt: number,
+    emitParticles: boolean,
+    hasLive = false,
+  ): void {
     this.lastRenderTime = currentTime
+    this.scene.update(dt, emitParticles || hasLive)
     const curr = this.currActive
     const activeColors = this.activeKeyColors
     curr.clear()
@@ -660,7 +879,6 @@ export class PianoRollRenderer {
 
     this.keyboardRenderer.drawActiveKeys(activeColors, this.viewport)
     this.particles.update(dt)
-    this.mistStrike?.update(this.viewport, activeColors, currentTime)
 
     if (this.externalLayers.length > 0) {
       const ctx: RenderContext = {
@@ -737,20 +955,6 @@ export class PianoRollRenderer {
     this.presentFrame()
   }
 
-  // Hide/show the entire stage. Skips per-frame draw work (stage.visible=false
-  // short-circuits child rendering in Pixi) and hides the underlying canvas so
-  // nothing leaks through DOM layers above. The body class lets CSS hide
-  // canvas-coupled chrome (e.g. the keyboard-resizer drag seam) in lockstep.
-  // Layout is preserved.
-  setVisible(visible: boolean): void {
-    this.app.stage.visible = visible
-    this.app.canvas.style.visibility = visible ? '' : 'hidden'
-    document.body.classList.toggle('canvas-hidden', !visible)
-    // Coming back from hidden (sheet-music exercise → roll), the ticker may
-    // be idle-stopped with a stale backbuffer — present the current state.
-    if (visible) this.presentFrame()
-  }
-
   setLoopNoteStore(store: LiveNoteStore | null): void {
     this.loopStoreUnsub?.()
     this.loopStoreUnsub = null
@@ -786,12 +990,14 @@ export class PianoRollRenderer {
   }
 
   pauseAutoRender(): void {
+    this.finishMove()
     this.exportMode = true
     this.app.ticker.stop()
     this.particles.clear()
     this.prevActive.clear()
     this.currActive.clear()
     this.liveNoteRenderer.clear()
+    this.scene.cue(true)
   }
 
   resumeAutoRender(): void {
@@ -825,6 +1031,7 @@ export class PianoRollRenderer {
   // of the window. Pass `resolution = 1` when exporting so the canvas backing
   // store matches the requested output dimensions exactly.
   resize(width: number, height: number, resolution?: number): void {
+    this.finishMove()
     if (resolution !== undefined && resolution !== this.app.renderer.resolution) {
       this.app.renderer.resolution = resolution
     }
@@ -856,6 +1063,7 @@ export class PianoRollRenderer {
     maxWidth: number
   }): Promise<ImageBitmap | null> {
     if (!this.midi || this.exportMode) return null
+    this.finishMove()
     const { resolution } = this.canvasSize
     const range = this.pitchRange
     const pps = this.pixelsPerSecond
@@ -865,6 +1073,7 @@ export class PianoRollRenderer {
       this.resize(o.width, o.height, o.resolution ?? 1)
       if (o.pitchRange) this.setPitchRange(o.pitchRange.min, o.pitchRange.max)
       if (o.pixelsPerSecond !== undefined) this.setZoom(o.pixelsPerSecond)
+      this.scene.cue(true)
       this.renderStaticFrame(o.time)
       // createImageBitmap copies the canvas at call time; the restore below
       // runs before the promise settles.
@@ -882,11 +1091,14 @@ export class PianoRollRenderer {
     } finally {
       if (o.pixelsPerSecond !== undefined) this.setZoom(pps)
       if (o.pitchRange) this.setPitchRange(range.min, range.max)
+      this.scene.cue(false)
       this.fitToWindow(resolution)
       this.renderStaticFrame(lastTime)
     }
     return pending
   }
+
+  private onReducedMotion = (): void => this.wake()
 
   private handleResize = (): void => {
     // Ignore viewport events during export — the exporter owns canvas size
@@ -898,21 +1110,32 @@ export class PianoRollRenderer {
   private fitToWindow(resolution?: number): void {
     // Re-clamp keyboard height (rotation) before resize() so the keyboard
     // bakes once at the final height.
+    this.finishMove()
     const { min, max } = viewportKeyboardBounds()
-    this.applyKeyboardHeight(Math.min(max, Math.max(min, this.keyboardHeight)))
+    this.benchHeight = Math.min(max, Math.max(min, this.benchHeight))
+    this.applyKeyboardHeight(
+      this.focus > 0
+        ? focusKeyboardHeight(
+            this.pitchRange,
+            window.innerWidth,
+            window.innerHeight,
+            this.benchHeight,
+          )
+        : this.benchHeight,
+    )
     this.resize(window.innerWidth, window.innerHeight, resolution)
   }
 
   destroy(): void {
     window.removeEventListener('resize', this.handleResize)
+    this.reducedMotion?.removeEventListener('change', this.onReducedMotion)
     this.clockUnsub?.()
     this.liveStoreUnsub?.()
     this.loopStoreUnsub?.()
     this.noteRenderer.destroy()
     this.liveNoteRenderer.destroy()
-    this.materialAtmosphere?.destroy({ texture: true, textureSource: true })
     this.particles.destroy()
-    this.mistStrike?.destroy()
+    this.scene.destroy()
     this.app.destroy()
   }
 }

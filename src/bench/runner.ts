@@ -26,18 +26,13 @@
 // workers), `exportquality` (output size / fidelity / structure / A/V sync of
 // encoder knobs through the real exporter). All take
 // `&res=720p|1080p|4k&fps=30|60` like `exportreal`.
-//
-// `&glow=filter|baked` (+ `&glowTint=average|note`) picks the note-glow path
-// for any suite (renderer/bakedGlow.ts); absent = the shipped default ('baked').
 
 import { INSTRUMENTS, type InstrumentId, preloadSampleBuffers } from '../audio/instruments'
 import { parseMidiFile } from '../core/midi/parser'
 import type { MidiFile } from '../core/midi/types'
 import { resolveExportBitrate, resolveExportRender, trimAudioBuffer } from '../export/exportMath'
 import type { EncoderOverrides } from '../export/VideoExporter'
-import { type GlowMode, glowSettings, setGlowMode } from '../renderer/bakedGlow'
-import type { ParticleStyle } from '../renderer/particleStyles'
-import { ALL_THEMES, type ThemeId } from '../renderer/theme'
+import type { RoomId } from '../renderer/theme'
 import type { AppCtxValue } from '../store/AppCtx'
 import type { ExportResolution } from '../ui/ExportModal'
 import {
@@ -89,7 +84,6 @@ export type BenchSuite =
   | 'encodemax'
   | 'encodepar'
   | 'exportquality'
-  | 'glowshots'
   | 'audiorender'
   | 'headroom'
   | 'voiceload'
@@ -940,8 +934,8 @@ async function suiteExportLab(
 }
 
 // Pixi internals the export-stage suites reach: the GL context (forced GPU
-// drains, timer queries, readPixels capture), the bare submit, the note
-// glow container (no public glow toggle) and the current effect settings.
+// drains, timer queries, readPixels capture), the bare submit, and the layers
+// a config can switch off (no public toggle for either).
 // Shape-cast like `internals()` so a rename fails loudly here.
 interface PixiInternals {
   app: {
@@ -949,10 +943,10 @@ interface PixiInternals {
     stage: unknown
   }
   noteRenderer: {
-    glowContainer: { renderable: boolean }
     labels: { enabled: boolean }
   }
-  particles: { style: ParticleStyle }
+  particles: { enabled: boolean }
+  scene: { container: { renderable: boolean } }
 }
 
 function pixiOf(renderer: object): PixiInternals {
@@ -1222,10 +1216,10 @@ async function suiteExportReal(
 // against the frames the renderer drew, frame/timestamp/keyframe structure,
 // A/V sync — through the REAL VideoExporter. One page load per browser × res:
 //
-//   1. Deterministic frames. The look is pinned (exportstages 'base': sunset,
-//      embers, glow, no labels) and Math.random is swapped for a seeded PRNG
-//      around each renderManualFrame call only (classic particle styles draw
-//      from it at emission; the offline audio render running alongside never
+//   1. Deterministic frames. The look is pinned (exportstages 'base': the club,
+//      dust, no labels) and Math.random is swapped for a seeded PRNG
+//      around each renderManualFrame call only (a guard: the scene and dust
+//      seed their own; the offline audio render running alongside never
 //      sees it). The keyboard grain is baked once per page, so it's shared.
 //   2. Reference: the export's frames (t = i/fps from 0, the first
 //      EXPORTQUALITY_CAP_S s) rendered without encoding; the luma of every
@@ -1377,14 +1371,12 @@ async function suiteExportQuality(
   const { renderer, clock, store, synth } = ctx.services
   const px = pixiOf(renderer)
   const before = {
-    theme: renderer.currentTheme,
-    particles: px.particles.style,
+    room: renderer.currentTheme.id,
     labels: px.noteRenderer.labels.enabled,
-    glow: px.noteRenderer.glowContainer.renderable,
   }
   const exportCanvas = enterExportCanvas(ctx, res)
   try {
-    applyStageConfig(ctx, STAGE_CONFIGS[0]!, glowSettings().mode) // pinned look: 'base'
+    applyStageConfig(ctx, STAGE_CONFIGS[0]!) // pinned look: 'base'
     const width = exportCanvas.width & ~1
     const height = exportCanvas.height & ~1
     const frames = Math.max(1, Math.ceil(midi.duration * fps))
@@ -1522,10 +1514,7 @@ async function suiteExportQuality(
     }
     return out
   } finally {
-    renderer.setTheme(before.theme)
-    renderer.setParticleStyle(before.particles)
-    renderer.setNoteLabels(before.labels)
-    px.noteRenderer.glowContainer.renderable = before.glow
+    restoreLook(ctx, before)
     exportCanvas.restore()
   }
 }
@@ -1550,12 +1539,8 @@ async function suiteExportQuality(
 //          EXT_disjoint_timer_query_webgl2 times the submit on the GPU where
 //          exposed (`gpuQuery`, -1 elsewhere).
 //
-// Configs price each effect against the new-visitor look — app.ts's store
-// defaults, theme 'sunset' + particles 'embers' + labels off — pinned so
-// browser profiles with different saved settings measure the same scene.
-// `filterglow` is `base` with the old GlowFilter note glow (the shipped glow
-// is baked since 2026-09-28); the other glow configs use the page's `&glow=`
-// mode (default: shipped).
+// Configs price each part of the picture against `base`, what an exported file
+// looks like by default: the club, dust in the light, labels off.
 // `&configs=base,bare` runs a subset (e.g. for slow headless 4K); `&hw=sw`
 // encodes with prefer-software instead of the product's prefer-hardware;
 // `&queue=N` sets the loop's backpressure depth (default 2, as shipped).
@@ -1563,29 +1548,19 @@ async function suiteExportQuality(
 
 interface StageConfig {
   name: string
-  theme: ThemeId
-  particles: ParticleStyle
-  glow: boolean
-  glowMode?: GlowMode // unset = the page's `&glow=` mode
+  room: RoomId
+  painting: boolean
+  dust: boolean
   labels: boolean
 }
 
 const STAGE_CONFIGS: readonly StageConfig[] = [
-  { name: 'base', theme: 'sunset', particles: 'embers', glow: true, labels: false },
-  {
-    name: 'filterglow',
-    theme: 'sunset',
-    particles: 'embers',
-    glow: true,
-    glowMode: 'filter',
-    labels: false,
-  },
-  { name: 'noparticles', theme: 'sunset', particles: 'none', glow: true, labels: false },
-  { name: 'noglow', theme: 'sunset', particles: 'embers', glow: false, labels: false },
-  { name: 'labels', theme: 'sunset', particles: 'embers', glow: true, labels: true },
-  { name: 'bare', theme: 'sunset', particles: 'none', glow: false, labels: false },
-  // A shipping material theme: textured layers per note, no glow filter.
-  { name: 'glass', theme: 'liquid-glass', particles: 'embers', glow: true, labels: false },
+  { name: 'base', room: 'club', painting: true, dust: true, labels: false },
+  { name: 'winter', room: 'winter', painting: true, dust: true, labels: false },
+  { name: 'nopainting', room: 'club', painting: false, dust: true, labels: false },
+  { name: 'nodust', room: 'club', painting: true, dust: false, labels: false },
+  { name: 'labels', room: 'club', painting: true, dust: true, labels: true },
+  { name: 'bare', room: 'club', painting: false, dust: false, labels: false },
 ]
 const STAGE_LOOP_FRAMES = 240
 const STAGE_SYNC_FRAMES = 120
@@ -1597,20 +1572,24 @@ interface TimerQueryExt {
   GPU_DISJOINT_EXT: number
 }
 
-function applyStageConfig(ctx: AppCtxValue, c: StageConfig, pageGlow: GlowMode): void {
+function applyStageConfig(ctx: AppCtxValue, c: StageConfig): void {
   const { renderer } = ctx.services
-  const theme = ALL_THEMES.find((t) => t.id === c.theme)
-  if (!theme) throw new Error(`exportstages: unknown theme ${c.theme}`)
-  setGlowMode(c.glowMode ?? pageGlow)
-  renderer.setTheme(theme)
-  renderer.setParticleStyle(c.particles)
+  const px = pixiOf(renderer)
+  renderer.setRoom(c.room)
   renderer.setNoteLabels(c.labels)
-  // No public glow switch: `renderable` survives NoteRenderer.draw, which
-  // rewrites `visible` every frame. The glow copies are skipped; the notes
-  // themselves still draw.
-  pixiOf(renderer).noteRenderer.glowContainer.renderable = c.glow
-  // Clears particles + active-note tracking so every config starts equal.
+  px.particles.enabled = c.dust
+  px.scene.container.renderable = c.painting
+  // Clears dust + active-note tracking so every config starts equal.
   renderer.pauseAutoRender()
+}
+
+function restoreLook(ctx: AppCtxValue, before: { room: RoomId; labels: boolean }): void {
+  const { renderer } = ctx.services
+  const px = pixiOf(renderer)
+  renderer.setRoom(before.room)
+  renderer.setNoteLabels(before.labels)
+  px.particles.enabled = true
+  px.scene.container.renderable = true
 }
 
 // Opens (and discards) one encoder on the current canvas so the browser's
@@ -1841,11 +1820,8 @@ async function suiteExportStages(
     throw new Error('exportstages: needs the renderer on WebGL2')
   }
   const before = {
-    theme: renderer.currentTheme,
-    particles: px.particles.style,
+    room: renderer.currentTheme.id,
     labels: px.noteRenderer.labels.enabled,
-    glow: px.noteRenderer.glowContainer.renderable,
-    glowMode: glowSettings().mode,
   }
   const exportCanvas = enterExportCanvas(ctx, res)
   try {
@@ -1882,7 +1858,7 @@ async function suiteExportStages(
     out.coldLat = await warmEncoder(config, renderer.canvas, fps)
     const t0 = midi.duration * 0.25
     for (const c of configs) {
-      applyStageConfig(ctx, c, before.glowMode)
+      applyStageConfig(ctx, c)
       // Shader compiles, glyph atlases, material textures: outside the timing.
       progress(`exportstages:${c.name}:warmup`)
       await stageSyncPass(ctx, gl, null, t0, STAGE_WARMUP_FRAMES, fps)
@@ -1896,11 +1872,7 @@ async function suiteExportStages(
     }
     return out
   } finally {
-    setGlowMode(before.glowMode)
-    renderer.setTheme(before.theme)
-    renderer.setParticleStyle(before.particles)
-    renderer.setNoteLabels(before.labels)
-    px.noteRenderer.glowContainer.renderable = before.glow
+    restoreLook(ctx, before)
     exportCanvas.restore()
   }
 }
@@ -2399,92 +2371,6 @@ async function suiteVoiceload(
 
 // ── entry point (called from main.tsx behind VITE_ENABLE_BENCH) ───────────
 
-// ── glowshots: the note glow, filter vs baked, on identical frames ─────────
-// Visual A/B for renderer/bakedGlow.ts. Renders a few chosen moments of the
-// fixture on the export canvas (`&res=`, default 1080p) once per glow path and
-// publishes the frames on `window.__GLOW_SHOTS` (PNG data URLs, keyed
-// `<theme>-<moment>-<mode>`) for a script to save, plus RGB PSNR between the
-// two paths per moment. Particles and labels off, so the glow is the only
-// difference. Moments: `dense` (most notes sounding), `lone` (exactly one),
-// `ending` (the dense chord's first note 40 ms before it ends — slivers at the
-// strike line). `&themes=a,b` (default sunset, the new-visitor theme).
-async function suiteGlowShots(
-  ctx: AppCtxValue,
-  fixtureId: string,
-): Promise<Record<string, number>> {
-  const params = new URLSearchParams(window.location.search)
-  const res = exportParams().res ?? '1080p'
-  const themes = (params.get('themes') ?? 'sunset').split(',') as ThemeId[]
-  const midi = await loadFixture(ctx, fixtureId)
-  const notes = midi.tracks.flatMap((t) => t.notes)
-  const sounding = (t: number) => notes.filter((n) => n.time <= t && n.time + n.duration >= t)
-  let dense = 0
-  let lone = -1
-  for (let t = 0.5; t < Math.min(midi.duration, 60); t += 0.05) {
-    const n = sounding(t).length
-    if (n > sounding(dense).length) dense = t
-    if (n === 1 && lone < 0) lone = t
-  }
-  const firstEnd = Math.min(...sounding(dense).map((n) => n.time + n.duration))
-  const moments: Record<string, number> = { dense, ending: firstEnd - 0.04 }
-  if (lone >= 0) moments.lone = lone
-
-  const { renderer } = ctx.services
-  const pageGlow = glowSettings()
-  const restoreTheme = renderer.currentTheme
-  const exportCanvas = enterExportCanvas(ctx, res)
-  const { width, height } = exportCanvas
-  const grab = document.createElement('canvas')
-  grab.width = width
-  grab.height = height
-  const g = grab.getContext('2d', { willReadFrequently: true })!
-  const shots: Record<string, string> = {}
-  const out: Record<string, number> = { width, height }
-  try {
-    for (const theme of themes) {
-      for (const [moment, t] of Object.entries(moments)) {
-        const px: Partial<Record<GlowMode, Uint8ClampedArray>> = {}
-        for (const mode of ['filter', 'baked'] as const) {
-          applyStageConfig(
-            ctx,
-            {
-              name: 'glowshots',
-              theme,
-              particles: 'none',
-              glow: true,
-              glowMode: mode,
-              labels: false,
-            },
-            pageGlow.mode,
-          )
-          // A few frames up to t so per-frame state (active-note sets) settles.
-          for (let k = 3; k >= 0; k--) renderer.renderManualFrame(t - k / 30, 1 / 30)
-          g.clearRect(0, 0, width, height)
-          g.drawImage(renderer.canvas, 0, 0) // same task as the render
-          px[mode] = g.getImageData(0, 0, width, height).data
-          shots[`${theme}-${moment}-${mode}`] = grab.toDataURL('image/png')
-        }
-        let se = 0
-        const a = px.filter!
-        const b = px.baked!
-        for (let i = 0; i < a.length; i += 4) {
-          for (let c = 0; c < 3; c++) se += (a[i + c]! - b[i + c]!) ** 2
-        }
-        out[`${theme}_${moment}_psnr`] =
-          se === 0 ? 99 : round(10 * Math.log10((255 * 255) / (se / ((a.length / 4) * 3))))
-        out[`${theme}_${moment}_notes`] = sounding(t).length
-      }
-    }
-    window.__GLOW_SHOTS = shots
-    window.__GLOW_SHOT_TIMES = moments
-    return out
-  } finally {
-    setGlowMode(pageGlow.mode, pageGlow.tint)
-    renderer.setTheme(restoreTheme)
-    exportCanvas.restore()
-  }
-}
-
 const SUITES: Record<
   BenchSuite,
   (ctx: AppCtxValue, fixture: string) => Promise<Record<string, number>>
@@ -2501,7 +2387,6 @@ const SUITES: Record<
   encodemax: suiteEncodeMax,
   encodepar: suiteEncodePar,
   exportquality: suiteExportQuality,
-  glowshots: suiteGlowShots,
   audiorender: suiteAudioRender,
   headroom: suiteHeadroom,
   voiceload: suiteVoiceload,
@@ -2529,27 +2414,10 @@ function trackHiddenTime(): () => number {
   }
 }
 
-// `&glow=` / `&glowTint=` (see header). Also applied when there is no suite:
-// a bench build opened as `/?glow=filter` is the manual glow A/B.
-function applyGlowParams(params: URLSearchParams): void {
-  const mode = params.get('glow') ?? glowSettings().mode
-  const tint = params.get('glowTint') ?? glowSettings().tint
-  if (mode !== 'filter' && mode !== 'baked') {
-    throw new Error(`bench: glow must be filter|baked, got ${mode}`)
-  }
-  if (tint !== 'average' && tint !== 'note') {
-    throw new Error(`bench: glowTint must be average|note, got ${tint}`)
-  }
-  setGlowMode(mode, tint)
-}
-
 export async function maybeRunBench(ctx: AppCtxValue): Promise<void> {
   const params = new URLSearchParams(window.location.search)
   const suiteParam = params.get('bench')
-  if (!suiteParam) {
-    applyGlowParams(params)
-    return
-  }
+  if (!suiteParam) return
   initReport(params)
 
   if (suiteParam === 'list') {
@@ -2571,7 +2439,6 @@ export async function maybeRunBench(ctx: AppCtxValue): Promise<void> {
     const suite = suiteParam as BenchSuite
     const run = SUITES[suite]
     if (!run) throw new Error(`unknown bench suite: ${suiteParam}`)
-    applyGlowParams(params)
     const fixture = params.get('fixture') ?? BENCH_FIXTURES[0]!.id
     const metrics = await run(ctx, fixture)
     metrics.hiddenMs = hiddenMs()

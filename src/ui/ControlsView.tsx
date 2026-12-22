@@ -31,6 +31,9 @@ export interface TopStripProps {
   onMidi: () => void
   onRecord: () => void
   onLearnThis: () => void
+  focusAvailable: () => boolean
+  focusOn: () => boolean
+  onFocus: () => void
   registerEl: (el: HTMLElement) => void
   registerTracksBtn: (el: HTMLButtonElement) => void
 }
@@ -180,8 +183,9 @@ export function TopStripView(props: TopStripProps) {
         aria-label={t('home.aria')}
         data-tip={t('topStrip.home')}
         onClick={() => props.onHome()}
-        innerHTML={`${icons.wordmark()}<span class="ts-home-name">midee</span>`}
-      />
+      >
+        midee
+      </button>
 
       <div
         class="ts-mode-switch"
@@ -235,7 +239,6 @@ export function TopStripView(props: TopStripProps) {
       </div>
 
       <div class="ts-status" id="ts-status" aria-live="polite">
-        <span class="ts-status-dot" aria-hidden="true" />
         <span class="ts-status-main">
           <span class="ts-status-kicker" id="ts-context-kicker">
             {props.context().kicker}
@@ -243,12 +246,6 @@ export function TopStripView(props: TopStripProps) {
           <span class="ts-status-title" id="ts-context-title" title={props.context().title}>
             {props.context().title}
           </span>
-        </span>
-        <span class="ts-bars" aria-hidden="true">
-          <span />
-          <span />
-          <span />
-          <span />
         </span>
         {/* Sustain-pedal light: the piece's pedal in Play/Learn, the player's
             own anywhere. A status glyph next to the title, not a control —
@@ -280,11 +277,24 @@ export function TopStripView(props: TopStripProps) {
           <span innerHTML={icons.upload()} />
           <span>{t('home.cta.openMidi')}</span>
         </button>
-        {/* Appearance/Customize is pinned near the start of the right cluster
+        {/* Settings is pinned near the start of the right cluster
             so the strip's right-edge overflow (the grid never shrinks .ts-end —
             see #top-strip in main.css) clips the contextual pills (export,
-            MIDI, tracks) before it ever reaches Appearance. */}
+            MIDI, tracks) before it ever reaches Settings. */}
         <span id="ts-customize-slot" />
+        <button
+          class="ts-pill"
+          classList={{ hidden: !props.focusAvailable(), 'ts-pill--on': props.focusOn() }}
+          id="ts-focus"
+          type="button"
+          aria-pressed={props.focusOn() ? 'true' : 'false'}
+          aria-label={t('focus.name')}
+          data-tip={props.focusOn() ? t('focus.leave') : t('focus.enter')}
+          onClick={() => props.onFocus()}
+        >
+          <span innerHTML={icons.focus()} />
+          <span>{t('focus.label')}</span>
+        </button>
         <button
           ref={(el) => props.registerTracksBtn(el)}
           class="ts-pill ts-pill--file"
@@ -315,7 +325,6 @@ export function TopStripView(props: TopStripProps) {
           <span>{t('topStrip.learnThis.label')}</span>
         </button>
         <span id="ts-instrument-slot" />
-        <div class="ts-sep" aria-hidden="true" />
         <button
           class="ts-pill ts-pill--midi"
           classList={{ 'ts-pill--on': props.midiStatus() === 'connected' }}

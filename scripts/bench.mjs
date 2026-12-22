@@ -122,7 +122,6 @@ const RES_SUITES = new Set([
   'exportreal',
   'exportlab',
   'exportstages',
-  'glowshots',
   'encodemax',
   'encodepar',
   'exportquality',
@@ -257,15 +256,10 @@ usage: npm run bench [-- <flags>]        build (${OUT_DIR}/) + run
   --overlay a,b     exportreal only: what covers the canvas during the export —
                     none (default), modal (the export dialog's blurred scrim, as
                     shipped), opaque (same scrim, no blur), bare (only the canvas)
-  --configs a,b     exportstages: subset of base, filterglow, noparticles, noglow,
-                    labels, bare, glass; exportquality: subset of hw-rt, hw-q,
+  --configs a,b     exportstages: subset of base, winter, nopainting, nodust,
+                    labels, bare; exportquality: subset of hw-rt, hw-q,
                     sw-rt, sw-eq (default all; Safari ignores sw, so hw-rt,hw-q
                     there)
-  --glow filter|baked
-                    note-glow path for every suite (default baked, as shipped
-                    since 2026-09-28 — src/renderer/bakedGlow.ts; filter = the
-                    old GlowFilter). filter results key their own baseline
-                    rows (+glow-filter)
   --cold hw|sw      encodemax only: which encoder the cold-start probe opens
                     the page with (default hw)
   --hw hw|sw        exportstages only: encode with prefer-hardware (default,
@@ -378,9 +372,6 @@ function parseArgs(argv) {
       for (const o of args.overlay) {
         if (!EXPORT_OVERLAYS.includes(o)) die(`--overlay expects ${EXPORT_OVERLAYS.join('|')}, got ${o}`)
       }
-    } else if (a === '--glow') {
-      args.glow = next()
-      if (args.glow !== 'filter' && args.glow !== 'baked') die(`--glow expects filter|baked, got ${args.glow}`)
     } else if (a === '--configs') args.configs = next()
     else if (a === '--variants') args.variants = next()
     else if (a === '--queue') args.queue = Math.max(1, Number(next()))
@@ -819,18 +810,16 @@ function startSink() {
 
 // Suites parameterised beyond the fixture: one entry per variant, the label
 // appended to the fixture so each variant keys its own baseline row.
-// --glow filter rides on every suite; 'baked' (shipped) keeps plain labels.
 function variantsFor(suite, args) {
-  const glow = args.glow === 'filter' ? { label: '+glow-filter', query: '&glow=filter' } : { label: '', query: '' }
-  if (!RES_SUITES.has(suite)) return [glow]
+  if (!RES_SUITES.has(suite)) return [{ label: '', query: '' }]
   // exportreal × --overlay: 'none' keeps the plain label, so it compares
   // against the existing baseline row.
   const overlays = suite === 'exportreal' ? args.overlay : ['none']
   return args.res.flatMap((res) =>
     args.fps.flatMap((fps) =>
       overlays.map((ov) => ({
-        label: `@${res}${fps}${ov === 'none' ? '' : `+${ov}`}${glow.label}`,
-        query: `&res=${res}&fps=${fps}${ov === 'none' ? '' : `&overlay=${ov}`}${glow.query}`,
+        label: `@${res}${fps}${ov === 'none' ? '' : `+${ov}`}`,
+        query: `&res=${res}&fps=${fps}${ov === 'none' ? '' : `&overlay=${ov}`}`,
       })),
     ),
   )

@@ -3,25 +3,28 @@ import { fileURLToPath } from 'node:url'
 import { defineConfig, type Plugin } from 'vite'
 import solid from 'vite-plugin-solid'
 
-// Preload the body font (Inter 400) so the woff2 fetch starts in parallel
+// Preload the home screen's two faces so the woff2 fetch starts in parallel
 // with HTML parse, not after CSS is parsed. Saves ~100-200 ms on LCP for
-// first-time visitors. Other weights / Instrument Serif / JetBrains Mono
-// load lazily via @font-face when the CSS resolves — fine, they're not
-// above-the-fold.
-const preloadBodyFont = (): Plugin => ({
-  name: 'preload-body-font',
+// first-time visitors. Other weights and `latin-ext` load lazily via
+// @font-face when the CSS resolves: they're not above the fold.
+const preloadFonts = (): Plugin => ({
+  name: 'preload-fonts',
   apply: 'build',
   transformIndexHtml: {
     order: 'post',
     handler(html, ctx) {
       const bundle = ctx.bundle
       if (!bundle) return html
-      const inter400 = Object.values(bundle).find(
-        (c) => c.type === 'asset' && /(^|\/)inter-latin-400-normal-[^/]+\.woff2$/.test(c.fileName),
+      const faces = Object.values(bundle).filter(
+        (c) =>
+          c.type === 'asset' &&
+          /(^|\/)(public-sans|sorts-mill-goudy)-latin-400-normal-[^/]+\.woff2$/.test(c.fileName),
       )
-      if (!inter400) return html
-      const tag = `    <link rel="preload" as="font" type="font/woff2" crossorigin href="/${inter400.fileName}">\n`
-      return html.replace('</head>', `${tag}</head>`)
+      const tags = faces.map(
+        (c) =>
+          `    <link rel="preload" as="font" type="font/woff2" crossorigin href="/${c.fileName}">\n`,
+      )
+      return html.replace('</head>', `${tags.join('')}</head>`)
     },
   },
 })
@@ -60,7 +63,7 @@ const appPageRedirects = (): Plugin => {
 }
 
 export default defineConfig({
-  plugins: [solid(), preloadBodyFont(), appPageRedirects()],
+  plugins: [solid(), preloadFonts(), appPageRedirects()],
   // Pre-bundle deps reached only via dynamic `import()` from the export path. Lazy
   // discovery can re-run the dep optimizer while the tab still references old
   // `node_modules/.vite/deps/*` URLs → 504 (Outdated Optimize Dep) + failed dynamic

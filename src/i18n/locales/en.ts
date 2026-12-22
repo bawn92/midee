@@ -14,29 +14,21 @@
 
 export const en = {
   // ── Home / dropzone ─────────────────────────────────────────
-  // The title contains inline <em> markup — one of the rare keys allowed
-  // to carry HTML (rendered via innerHTML). We do this so word order stays
-  // translator-controlled (French/Spanish/Portuguese put the emphasised
-  // noun in different positions). No user-controlled interpolation, so no
-  // XSS risk.
-  'home.kicker': 'midee · MIDI visualizer',
-  'home.title.html': 'Play <em>notes</em>,<br/>see them bloom.',
-  'home.subtitle':
-    'Open a MIDI file to animate it, or go live and play with your keyboard, mouse, or a MIDI controller.',
+  // `home.dropHint.html` is one of the rare keys allowed to carry HTML
+  // (rendered via innerHTML). No user-controlled interpolation, so no XSS risk.
+  'home.setlist.title': 'Tonight on the piano',
+  'home.setlist.sub': 'Pick a piece and watch it play, or bring your own MIDI file.',
+  'home.setlist.own': 'Open your own MIDI file',
+  'home.key.note': 'At home, on your own',
+  'home.sound.on': 'Room sound: on',
+  'home.sound.off': 'Room sound: off',
   'home.cta.openMidi': 'Open MIDI',
   'home.cta.playLive': 'Play live',
   'home.cta.learn.title': 'Practice & learn',
-  'home.cta.learn.sub': 'Guided exercises · play-along pieces',
-  'home.cta.learn.badge': 'New',
-  'home.samples.label': 'or explore a sample',
-  'home.recents.label': 'jump back in, or explore a sample',
-  'home.recentsOnly.label': 'jump back in',
   'card.recent.tag': 'Recent',
-  'card.recent.sub': 'Your upload · {duration}',
   'card.recent.forget': 'Remove {name} from recents',
   'home.dropHint.html':
     'Drop <code>.mid</code> anywhere · play with <kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>…',
-  'home.midi.lookingFor': 'Looking for MIDI…',
   'home.midi.ready': 'MIDI device ready',
   'home.midi.blocked': 'Enable MIDI from the top bar',
   'home.midi.unavailable': 'Web MIDI unavailable in this browser',
@@ -89,12 +81,16 @@ export const en = {
   'topStrip.midi.blockedPill': 'Enable MIDI',
   'topStrip.midi.pillFallback': 'MIDI',
 
-  // ── Appearance / customize popover ──────────────────────────
-  'customize.aria': 'Appearance',
-  'customize.title': 'Appearance',
-  'customize.theme': 'Theme',
-  'customize.new': 'New',
-  'customize.particles': 'Particles',
+  // ── Settings popover ──────────────────────────
+  'customize.aria': 'Settings',
+  'customize.title': 'Settings',
+  'focus.label': 'Focus',
+  'focus.name': 'Piano focus',
+  'focus.enter': 'Move in to the piano (F)',
+  'focus.leave': 'Back to the room (F)',
+  'focus.sub': 'Move in to the keys, with plain falling notes',
+  'customize.roomSound': 'Room sound',
+  'customize.roomSound.sub': 'Murmur in the club, wind outside at home',
   'customize.chord': 'Chord readout',
   'customize.chord.sub': "Name what's sounding · live mode",
   'customize.noteLabels': 'Note names',
@@ -270,10 +266,8 @@ export const en = {
   'doc.title.learn': 'midee · learn',
 
   // ── Learn hub ───────────────────────────────────────────────
-  'learn.hub.recommended': 'Recommended',
   'learn.hub.uploadMidi': 'Upload a MIDI',
   'learn.hub.startWith': 'Start · {name}',
-  'learn.hub.explore': 'Explore',
   'learn.hub.comingSoon': 'Coming soon',
 
   // Catalog category labels.
@@ -515,7 +509,7 @@ export const en = {
   // ── Onboarding ─────────────────────────────────────────────
   // Shown once on first visit if a non-English locale was auto-detected,
   // so the user knows they CAN switch and where to do it.
-  'onboarding.localeDetected': 'Showing in {language} · change in Appearance',
+  'onboarding.localeDetected': 'Showing in {language} · change in Settings',
 } as const
 
 // Keys come from the English source; values are any string so translations

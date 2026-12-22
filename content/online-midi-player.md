@@ -18,7 +18,7 @@ It is built for the small, common moment: you found a MIDI file, downloaded an a
 2. Drag a `.mid` or `.midi` file onto the page.
 3. Press play.
 4. Leave the tab open if you want it playing while you work.
-5. Change the instrument, theme, speed, or track visibility if needed.
+5. Change the instrument, speed, or track visibility if needed.
 
 No upload is required. The MIDI file is parsed and played locally in the browser.
 

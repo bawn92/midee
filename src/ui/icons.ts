@@ -106,6 +106,15 @@ export const icons = {
       `<rect x="2" y="4" width="20" height="16" rx="2"/><line x1="2" y1="14" x2="22" y2="14"/><line x1="7" y1="4"  x2="7"  y2="14"/><line x1="12" y1="4" x2="12" y2="14"/><line x1="17" y1="4" x2="17" y2="14"/><rect x="5"  y="4" width="3" height="6" rx="1" fill="currentColor" stroke="none"/><rect x="10" y="4" width="3" height="6" rx="1" fill="currentColor" stroke="none"/><rect x="15" y="4" width="3" height="6" rx="1" fill="currentColor" stroke="none"/>`,
     ),
 
+  // Falling bars over a stretch of keys.
+  focus: (size: Size = 14): string =>
+    svgStroke(
+      size,
+      `<path d="M3 15h18v6H3zM9 15v6M15 15v6"/><path d="M6 4v7M12 2v5M18 6v5" stroke-width="3"/>`,
+      1.7,
+      'aria-hidden="true"',
+    ),
+
   film: (size: Size = 26): string =>
     svgStroke(
       size,
@@ -171,9 +180,6 @@ export const icons = {
   modeLive: (size: Size = 13): string =>
     `<svg width="${size}" height="${size}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 8h2l1.2-3.5L7 12l1.8-6 1.3 3 0.9-1.2H14"/></svg>`,
 
-  wordmark: (): string =>
-    `<svg class="ts-home-mark" width="22" height="18" viewBox="0 0 32 24" fill="currentColor" aria-hidden="true"><rect x="1" y="6" width="5" height="15" rx="1.5"/><rect x="9" y="1" width="5" height="20" rx="1.5"/><rect x="17" y="4" width="5" height="12" rx="1.5" opacity="0.55"/><rect x="25" y="8" width="5" height="9" rx="1.5" opacity="0.35"/></svg>`,
-
   blog: (size: Size = 15): string =>
     svgStroke(
       size,
@@ -232,17 +238,6 @@ export const icons = {
       size,
       `<line x1="4" y1="8" x2="20" y2="8"/><line x1="4" y1="16" x2="20" y2="16"/>` +
         `<circle cx="9" cy="8" r="2.2"/><circle cx="15" cy="16" r="2.2"/>`,
-      1.9,
-    ),
-
-  // Artist's palette — the Appearance / customize trigger. Reads as
-  // "theme & looks" far more clearly than a bare colour swatch.
-  palette: (size: Size = 16): string =>
-    svgStroke(
-      size,
-      `<circle cx="13.5" cy="6.5" r=".6"/><circle cx="17.5" cy="10.5" r=".6"/>` +
-        `<circle cx="8.5" cy="7.5" r=".6"/><circle cx="6.5" cy="12.5" r=".6"/>` +
-        `<path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.555C21.965 6.012 17.461 2 12 2z"/>`,
       1.9,
     ),
 

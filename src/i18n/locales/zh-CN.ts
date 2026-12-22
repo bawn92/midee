@@ -1,23 +1,19 @@
 import type { Messages } from './en'
 
 const zhCN: Messages = {
-  'home.kicker': 'midee · MIDI 可视化',
-  'home.title.html': '弹奏<em>音符</em>，<br/>看它们盛放。',
-  'home.subtitle': '打开 MIDI 文件让它动起来，或直接用键盘、鼠标或 MIDI 控制器实时弹奏。',
+  'home.setlist.title': '今晚的钢琴',
+  'home.setlist.sub': '选一首曲子看它演奏，或打开你自己的 MIDI 文件。',
+  'home.setlist.own': '打开你的 MIDI 文件',
+  'home.key.note': '在家，弹给自己听',
+  'home.sound.on': '环境声：开',
+  'home.sound.off': '环境声：关',
   'home.cta.openMidi': '打开 MIDI',
   'home.cta.playLive': '实时弹奏',
   'home.cta.learn.title': '练习与学习',
-  'home.cta.learn.sub': '引导练习 · 跟弹曲目',
-  'home.cta.learn.badge': '新',
-  'home.samples.label': '或试试示例',
-  'home.recents.label': '继续上次的文件，或试试示例',
-  'home.recentsOnly.label': '继续上次的文件',
   'card.recent.tag': '最近',
-  'card.recent.sub': '你的文件 · {duration}',
   'card.recent.forget': '从最近列表中移除 {name}',
   'home.dropHint.html':
     '把 <code>.mid</code> 拖到任意位置 · 也可以用 <kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>… 来弹奏',
-  'home.midi.lookingFor': '正在寻找 MIDI…',
   'home.midi.ready': 'MIDI 设备已就绪',
   'home.midi.blocked': '请在顶部栏启用 MIDI',
   'home.midi.unavailable': '当前浏览器不支持 Web MIDI',
@@ -65,11 +61,15 @@ const zhCN: Messages = {
   'topStrip.midi.blockedPill': '启用 MIDI',
   'topStrip.midi.pillFallback': 'MIDI',
 
-  'customize.aria': '外观',
-  'customize.title': '外观',
-  'customize.theme': '主题',
-  'customize.new': '新',
-  'customize.particles': '粒子效果',
+  'customize.aria': '设置',
+  'customize.title': '设置',
+  'focus.label': '专注',
+  'focus.name': '钢琴专注',
+  'focus.enter': '靠近钢琴 (F)',
+  'focus.leave': '回到房间 (F)',
+  'focus.sub': '镜头靠近琴键，音符以简洁的长条落下',
+  'customize.roomSound': '环境声',
+  'customize.roomSound.sub': '俱乐部里的低语，家中窗外的风',
   'customize.chord': '和弦显示',
   'customize.chord.sub': '显示当前发声的和弦 · 实时模式',
   'customize.noteLabels': '音名标注',
@@ -230,10 +230,8 @@ const zhCN: Messages = {
   'doc.title.live': 'midee · 实时弹奏',
   'doc.title.learn': 'midee · 学习',
 
-  'learn.hub.recommended': '推荐',
   'learn.hub.uploadMidi': '上传 MIDI',
   'learn.hub.startWith': '开始 · {name}',
-  'learn.hub.explore': '探索',
   'learn.hub.comingSoon': '即将推出',
 
   'learn.category.playAlong': '跟弹',
@@ -451,7 +449,7 @@ const zhCN: Messages = {
   'toast.recording.empty': '还没有录到内容，请在录制开启时弹几个音符。',
   'toast.updated': '已更新到最新版本',
 
-  'onboarding.localeDetected': '当前显示为 {language} · 可在“外观”中切换',
+  'onboarding.localeDetected': '当前显示为 {language} · 可在“设置”中切换',
 }
 
 export default zhCN

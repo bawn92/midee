@@ -54,16 +54,15 @@ export interface ControlsOptions {
   // App owns the re-derive: the store swaps `loadedMidi`, then the synth has
   // to be reloaded and rescheduled. Controls only reports the intent.
   onTranspose?: (semitones: number) => void
-  onThemeCycle?: () => void
   onMidiConnect?: () => void
   onOpenTracks?: () => void
   onRecord?: () => void
   onOpenFile?: () => void
   onLearnThis?: () => void
+  onPianoFocus?: (method: 'button' | 'shortcut') => void
   onModeRequest?: (mode: Exclude<AppMode, 'home'>) => void
   onHome?: () => void
   onInstrumentCycle?: () => void
-  onParticleCycle?: () => void
   onLoopToggle?: (method: 'shortcut' | 'button') => void
   onLoopClear?: (method: 'shortcut' | 'button') => void
   onLoopSave?: () => void
@@ -118,6 +117,9 @@ export class Controls {
   private readonly setVolume: (v: number) => void
   private readonly setSpeed: (v: number) => void
   private readonly setZoom: (v: number) => void
+  private readonly setFocusAvailable: (v: boolean) => void
+  private readonly setFocusOn: (v: boolean) => void
+  private readonly focusAvailableSig: () => boolean
 
   // Document-level listeners bound at construction.
   private onMouseMoveDoc = (): void => {
@@ -161,6 +163,8 @@ export class Controls {
     const [volume, setVolumeSig] = createSignal(store.state.volume ?? 0.8)
     const [speed, setSpeedSig] = createSignal(store.state.speed ?? 1)
     const [transpose, setTransposeSig] = createSignal(store.state.transpose ?? 0)
+    const [focusAvailable, setFocusAvailable] = createSignal(false)
+    const [focusOn, setFocusOn] = createSignal(false)
     const [zoom, setZoomSig] = createSignal(ZOOM_DEFAULT)
 
     const [uiStore, setUi] = createStore<UiStoreShape>({
@@ -190,6 +194,9 @@ export class Controls {
     this.setVolume = setVolumeSig
     this.setSpeed = setSpeedSig
     this.setZoom = setZoomSig
+    this.setFocusAvailable = setFocusAvailable
+    this.setFocusOn = setFocusOn
+    this.focusAvailableSig = focusAvailable
 
     // One Solid root hosts the three sibling views (TopStrip, HUD, KeyHint).
     // Single owner tree, single error-boundary scope, single schedule cycle —
@@ -220,6 +227,9 @@ export class Controls {
             onMidi={() => opts.onMidiConnect?.()}
             onRecord={() => opts.onRecord?.()}
             onLearnThis={() => opts.onLearnThis?.()}
+            focusAvailable={() => focusAvailable() && status() !== 'loading'}
+            focusOn={focusOn}
+            onFocus={() => opts.onPianoFocus?.('button')}
             registerEl={(el) => {
               this.topStripEl = el
               this.setupCompactObserver(el)
@@ -490,11 +500,14 @@ export class Controls {
 
   // ── Public methods (called by App) ──────────────────────────────────
 
-  updateThemeDot(_color: string): void {}
-  updateThemeLabel(_name: string): void {}
   updateInstrument(_name: string): void {}
-  updateParticleStyle(_name: string): void {}
   updateChordOverlayState(_on: boolean): void {}
+
+  updatePianoFocus(available: boolean, on: boolean): void {
+    this.setFocusAvailable(available)
+    this.setFocusOn(on)
+    this.scheduleCompactEval()
+  }
 
   updateOctave(octave: number): void {
     this.setOctave(octave)
@@ -701,6 +714,21 @@ export class Controls {
     ) {
       e.preventDefault()
       this.setHudClosed(!this.hudClosedSig())
+      return
+    }
+
+    // F is on no note in the computer-keyboard layout, so it is free everywhere.
+    if (
+      e.code === 'KeyF' &&
+      !e.repeat &&
+      !e.shiftKey &&
+      !e.metaKey &&
+      !e.ctrlKey &&
+      !e.altKey &&
+      this.focusAvailableSig()
+    ) {
+      e.preventDefault()
+      this.opts.onPianoFocus?.('shortcut')
       return
     }
 

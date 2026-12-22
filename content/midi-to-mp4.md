@@ -9,7 +9,7 @@ modified: 2026-09-05
 
 # How to convert MIDI to MP4 in your browser (no upload, no install)
 
-The fastest free way to convert MIDI to MP4 is to open [midee](/), drop in a `.mid` file, pick a theme and resolution, and click **Export**. The browser renders an H.264 MP4 piano-roll video with audio baked in - locally, no account, no upload, no watermark. A typical 3-minute track finishes in under a minute on any recent laptop.
+The fastest free way to convert MIDI to MP4 is to open [midee](/), drop in a `.mid` file, pick a resolution, and click **Export**. The browser renders an H.264 MP4 piano-roll video with audio baked in - locally, no account, no upload, no watermark. A typical 3-minute track finishes in under a minute on any recent laptop.
 
 This guide walks the full MIDI-to-MP4 workflow, explains exactly how the conversion works under the hood, and compares the browser-export route against screen recorders, paid desktop tools, and upload-based converters. If you only want to listen to a MIDI without exporting video, use the [online MIDI player](/online-midi-player/) instead.
 
@@ -24,7 +24,7 @@ It is fundamentally different from "MIDI to MP3," which produces only audio. MP4
 1. Open [midee](/) in Chrome 94+, Edge, Safari 16.4+, or Firefox 130+. Video export needs a browser with a built-in video encoder, which these all have.
 2. Drag any `.mid` or `.midi` file onto the page, or click to browse.
 3. Press play to preview the piano-roll visualization in real-time.
-4. Pick a theme (Dark, Midnight, Neon, Sunset, Ocean), an instrument, and a particle style.
+4. Pick an instrument.
 5. Click **Export** in the top-right toolbar.
 6. Choose a preset: 720p, 1080p, vertical 9:16, square 1:1, or your native canvas size.
 7. Click **Start** - the MP4 saves to your Downloads folder when rendering finishes.

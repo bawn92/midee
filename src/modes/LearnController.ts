@@ -151,7 +151,6 @@ export class LearnController {
     this.unsubs = []
     this.hub.unmount()
     this.unmountHostElements()
-    this.ctx.services.renderer.setVisible(true)
     if (this.overlay) {
       this.ctx.services.renderer.removeLayer(this.overlay)
       this.overlay = null
@@ -412,14 +411,9 @@ export class LearnController {
     this.hubHost.classList.remove('learn-host--hidden')
     this.exerciseHost.classList.add('learn-host--hidden')
     this.view.set('hub')
-    // The hub never shows the rolling piano — flush any MIDI + live notes an
-    // exiting exercise (or a prior Play-mode session) left on the renderer so
-    // the background stays quiet behind the hub chrome.
+    // Flush any MIDI + live notes an exiting exercise (or a prior Play-mode
+    // session) left on the renderer, so only the room is behind the page.
     this.ctx.services.renderer.clearMidi()
-    // Hide the Pixi stage (notes lane + keyboard strip) while the catalog is
-    // showing — exercise mount restores it. stage.visible=false also skips
-    // per-frame draw work, not just compositing.
-    this.ctx.services.renderer.setVisible(false)
   }
 
   private clearLoadedLearnMidi(): void {
@@ -435,7 +429,6 @@ export class LearnController {
     this.hubHost.classList.add('learn-host--hidden')
     this.exerciseHost.classList.remove('learn-host--hidden')
     this.view.set('exercise')
-    this.ctx.services.renderer.setVisible(true)
   }
 
   // App opens the shared file picker, but the file's destination is

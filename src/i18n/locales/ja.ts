@@ -1,24 +1,19 @@
 import type { Messages } from './en'
 
 const ja: Messages = {
-  'home.kicker': 'midee · MIDI ビジュアライザー',
-  'home.title.html': '<em>音符</em>を弾いて、<br/>咲かせよう。',
-  'home.subtitle':
-    'MIDI ファイルを開いてアニメーションにするか、ライブモードでキーボード・マウス・MIDI コントローラーを使って弾いてみましょう。',
+  'home.setlist.title': '今夜のピアノ',
+  'home.setlist.sub': '曲を選んで演奏を眺めるか、自分の MIDI ファイルを開きましょう。',
+  'home.setlist.own': '自分の MIDI を開く',
+  'home.key.note': '家で、ひとりで',
+  'home.sound.on': '部屋の音：オン',
+  'home.sound.off': '部屋の音：オフ',
   'home.cta.openMidi': 'MIDI を開く',
   'home.cta.playLive': 'ライブで弾く',
   'home.cta.learn.title': '練習と学習',
-  'home.cta.learn.sub': 'ガイド付き練習 · 合わせて弾く曲',
-  'home.cta.learn.badge': 'NEW',
-  'home.samples.label': 'またはサンプルを試す',
-  'home.recents.label': '続きから、またはサンプルを試す',
-  'home.recentsOnly.label': '続きから',
   'card.recent.tag': '最近',
-  'card.recent.sub': 'あなたのファイル · {duration}',
   'card.recent.forget': '{name} を最近使ったファイルから削除',
   'home.dropHint.html':
     '<code>.mid</code> をどこにでもドロップ · <kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>… で演奏',
-  'home.midi.lookingFor': 'MIDI を検索中…',
   'home.midi.ready': 'MIDI デバイスの準備ができました',
   'home.midi.blocked': '上部バーから MIDI を有効にしてください',
   'home.midi.unavailable': 'このブラウザーでは Web MIDI を利用できません',
@@ -66,11 +61,15 @@ const ja: Messages = {
   'topStrip.midi.blockedPill': 'MIDI を有効化',
   'topStrip.midi.pillFallback': 'MIDI',
 
-  'customize.aria': '外観',
-  'customize.title': '外観',
-  'customize.theme': 'テーマ',
-  'customize.new': 'NEW',
-  'customize.particles': 'パーティクル',
+  'customize.aria': '設定',
+  'customize.title': '設定',
+  'focus.label': 'フォーカス',
+  'focus.name': 'ピアノフォーカス',
+  'focus.enter': 'ピアノに近づく (F)',
+  'focus.leave': '部屋に戻る (F)',
+  'focus.sub': '鍵盤に寄り、シンプルなバーでノートが落ちてきます',
+  'customize.roomSound': '部屋の音',
+  'customize.roomSound.sub': 'クラブのざわめき、家では窓の外の風',
   'customize.chord': 'コード表示',
   'customize.chord.sub': '鳴っている音をコード名で表示 · ライブモード',
   'customize.noteLabels': '音名表示',
@@ -238,10 +237,8 @@ const ja: Messages = {
   'doc.title.live': 'midee · ライブ',
   'doc.title.learn': 'midee · 学習',
 
-  'learn.hub.recommended': 'おすすめ',
   'learn.hub.uploadMidi': 'MIDI をアップロード',
   'learn.hub.startWith': '開始 · {name}',
-  'learn.hub.explore': '探す',
   'learn.hub.comingSoon': '近日公開',
 
   'learn.category.playAlong': '合わせて弾く',
@@ -461,7 +458,7 @@ const ja: Messages = {
   'toast.recording.empty': '何も録音されていません。録音をオンにして音を弾いてみてください。',
   'toast.updated': '最新バージョンに更新しました',
 
-  'onboarding.localeDetected': '{language} で表示中 · 「外観」で変更できます',
+  'onboarding.localeDetected': '{language} で表示中 · 「設定」で変更できます',
 }
 
 export default ja

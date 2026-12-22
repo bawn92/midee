@@ -8,7 +8,7 @@ modified: 2026-05-07
 
 # Free piano roll video maker for MIDI files
 
-[midee](/) is a free piano roll video maker for MIDI files. Drop in a `.mid`, preview the falling-note visualization, choose a theme, and export an MP4 video for YouTube, TikTok, Reels, Instagram, or sharing with friends.
+[midee](/) is a free piano roll video maker for MIDI files. Drop in a `.mid`, preview the falling-note visualization, and export an MP4 video for YouTube, TikTok, Reels, Instagram, or sharing with friends.
 
 If you have ever seen a video where piano notes fall toward a keyboard in sync with the music, that is the style midee creates - directly in your browser, without screen recording.
 
@@ -16,7 +16,7 @@ If you have ever seen a video where piano notes fall toward a keyboard in sync w
 
 1. Open [midee.app](/).
 2. Drag in a `.mid` or `.midi` file.
-3. Pick a theme and instrument.
+3. Pick an instrument.
 4. Preview the falling notes.
 5. Click **Export**.
 6. Choose landscape, vertical, square, or native resolution.
@@ -56,12 +56,10 @@ If you are making short-form content, start with vertical. If you are making a f
 
 Most MIDI videos fail because they look like a default export. Before rendering, spend 30 seconds on the visual choices:
 
-- Use **Sunset** or **Midnight** for emotional piano pieces.
-- Use **Neon** for electronic, game, or high-energy tracks.
-- Use **Ocean** for ambient and minimalist music.
 - Try a non-piano instrument for non-piano arrangements.
 - Hide tracks that clutter the video.
-- Use particles for shareable clips; turn them off for cleaner educational videos.
+- Turn on piano focus for a close view of the keys with plain solid bars, or leave it off to set the video in the room.
+- Turn on note names for teaching videos, and leave them off for everything else.
 
 The best piano-roll videos usually have one clear mood. Do not change every setting just because it exists.
 

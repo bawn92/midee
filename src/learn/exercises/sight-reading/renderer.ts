@@ -259,7 +259,8 @@ export class SightReadLayer implements RenderLayer {
     const g = this.bgG
     if (!g) return
     g.clear()
-    g.rect(0, 0, this.w, this.rollH).fill({ color: theme.background, alpha: 1 })
+    // Dark enough to read music against, with the room still there behind it.
+    g.rect(0, 0, this.w, this.rollH).fill({ color: theme.background, alpha: 0.82 })
   }
 
   private _drawStaticStaff(): void {
@@ -304,7 +305,8 @@ export class SightReadLayer implements RenderLayer {
       const fontSize = lineSpacing * 6.5
       const t = new Text({
         text: '𝄞',
-        style: { fontFamily: 'serif', fontSize, fill: CLEF_COLOR },
+        // The glyph overflows the font's line box; padding keeps it unclipped.
+        style: { fontFamily: 'serif', fontSize, fill: CLEF_COLOR, padding: fontSize * 0.4 },
       })
       t.x = clefX
       // Place curl (≈70% down the glyph) on the G4 line (second from bottom = staffTop+3*ls).
@@ -318,7 +320,8 @@ export class SightReadLayer implements RenderLayer {
       const fontSize = lineSpacing * 3.5
       const t = new Text({
         text: '𝄢',
-        style: { fontFamily: 'serif', fontSize, fill: CLEF_COLOR },
+        // The glyph overflows the font's line box; padding keeps it unclipped.
+        style: { fontFamily: 'serif', fontSize, fill: CLEF_COLOR, padding: fontSize * 0.4 },
       })
       t.x = clefX
       // Bass clef: dots align with F line (4th from bottom = bassTop+1*ls in our coord).
@@ -377,7 +380,7 @@ export class SightReadLayer implements RenderLayer {
       .stroke({
         color: theme?.nowLine ?? 0xffc83c,
         width: 2,
-        alpha: theme ? theme.nowLineAlpha * 5 : 0.9, // nowLineAlpha is very low by default; boost for the line itself
+        alpha: 0.9,
       })
 
     // High-streak shimmer on staff lines.

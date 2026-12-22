@@ -1,70 +1,43 @@
-import { Container, type Renderer } from 'pixi.js'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { Container } from 'pixi.js'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MidiTrack } from '../core/midi/types'
-import { setGlowMode } from './bakedGlow'
-import { createNoteMaterial } from './createNoteMaterial'
 import { NoteRenderer } from './NoteRenderer'
-import { sunsetTheme, THEMES } from './theme'
+import { clubTheme, winterTheme } from './theme'
 import { Viewport } from './viewport'
+
+const { light } = vi.hoisted(() => ({
+  light: { begin: vi.fn(), place: vi.fn(), end: vi.fn(), clear: vi.fn(), destroy: vi.fn() },
+}))
 
 vi.mock('pixi.js', () => {
   class MockContainer {
     children: MockContainer[] = []
     visible = true
     renderable = true
-    label = ''
     mask: MockContainer | null = null
-    filters: unknown[] | null = null
     addChild(child: MockContainer) {
       this.children.push(child)
-      return child
-    }
-    addChildAt(child: MockContainer, index: number) {
-      this.children.splice(index, 0, child)
       return child
     }
     destroy() {}
   }
   class MockGraphics extends MockContainer {
-    clear() {
-      return this
-    }
+    clear = () => this
     rect = vi.fn(() => this)
-    roundRect = vi.fn(() => this)
-    fill() {
-      return this
-    }
+    fill = () => this
   }
-  class MockNineSliceSprite extends MockContainer {
-    texture: unknown = null
-    topHeight = 0
-    bottomHeight = 0
-    position = { x: 0, y: 0, set: vi.fn() }
-    tint = 0xffffff
-    blendMode = 'normal'
-    setSize = vi.fn()
-  }
-  return {
-    Container: MockContainer,
-    Graphics: MockGraphics,
-    NineSliceSprite: MockNineSliceSprite,
-    RenderTexture: { create: vi.fn(() => ({ destroy: vi.fn() })) },
-    Texture: { EMPTY: {} },
-  }
+  return { Container: MockContainer, Graphics: MockGraphics }
 })
-vi.mock('pixi-filters', () => ({
-  GlowFilter: class {
-    color = 0xffffff
-    outerStrength = 0
-    constructor(public options: { distance: number }) {}
-    get distance() {
-      return this.options.distance
-    }
-    destroy() {}
+vi.mock('./NotePainter', () => ({
+  NotePainter: class {
+    container = new Container()
+    begin = light.begin
+    place = light.place
+    end = light.end
+    clear = light.clear
+    destroy = light.destroy
   },
 }))
-
-const pixiRenderer = { render: vi.fn() } as unknown as Renderer
 vi.mock('./noteLabels', () => ({
   NoteLabelLayer: class {
     container = new Container()
@@ -72,7 +45,6 @@ vi.mock('./noteLabels', () => ({
     clear() {}
   },
 }))
-vi.mock('./createNoteMaterial', () => ({ createNoteMaterial: vi.fn() }))
 
 const track: MidiTrack = {
   id: 'held-note',
@@ -83,107 +55,77 @@ const track: MidiTrack = {
   colorIndex: 0,
   notes: [{ pitch: 60, time: 2, duration: 4, velocity: 0.8 }],
 }
+const visible = new Set([track.id])
 
-beforeEach(() => {
-  vi.mocked(createNoteMaterial).mockImplementation(() => ({
-    container: new Container(),
-    setViewport: vi.fn(),
-    begin: vi.fn(),
-    place: vi.fn(),
-    end: vi.fn(),
-    clear: vi.fn(),
-    destroy: vi.fn(),
-  }))
-})
-
-describe('material note consumption', () => {
-  for (const theme of THEMES.filter((theme) => theme.noteMaterial)) {
-    it(`${theme.name} keeps its texture dimensions while crossing the keyboard`, () => {
-      const viewport = new Viewport({
-        canvasWidth: 800,
-        canvasHeight: 500,
-        keyboardHeight: 100,
-        pixelsPerSecond: 100,
-      })
-      const renderer = new NoteRenderer(theme, pixiRenderer)
-      renderer.setTracks([track])
-      const material = vi.mocked(createNoteMaterial).mock.results.at(-1)!.value
-      const place = vi.mocked(material.place)
-      for (const time of [1, 2, 3, 5.99]) {
-        renderer.draw([track], time, viewport, new Set([track.id]), null)
-        const args = place.mock.calls.at(-1)!
-        expect(args[3]).toBe(400)
-        expect(args[1]).toBeCloseTo(400 - (6 - time) * 100)
-        expect(material.container.mask).not.toBeNull()
-        // Pixi masks must remain renderable for their stencil pass; Pixi
-        // itself excludes them from normal scene drawing.
-        expect(material.container.mask).toMatchObject({ visible: true, renderable: true })
-      }
-      // Seek back and change zoom: dimensions follow duration × zoom, never
-      // remaining duration. The clip follows the resized strike line.
-      viewport.update({ pixelsPerSecond: 150, canvasHeight: 600 })
-      renderer.draw([track], 3, viewport, new Set([track.id]), null)
-      expect(place.mock.calls.at(-1)![3]).toBe(600)
-      expect(material.setViewport).toHaveBeenLastCalledWith(800, 500)
-      place.mockClear()
-      renderer.draw([track], 6, viewport, new Set([track.id]), null)
-      expect(place).not.toHaveBeenCalled()
-      const clip = material.container.mask
-      renderer.updateTheme(THEMES[0]!)
-      expect(clip).toMatchObject({ visible: false })
-      renderer.updateTheme(theme)
-      expect(clip).toMatchObject({ visible: true, renderable: true })
-      renderer.destroy()
-    })
-  }
-})
-
-interface MockNode {
-  label: string
-  visible: boolean
-  filters: unknown[] | null
-  children: MockNode[]
-  tint?: number
+function setup() {
+  const viewport = new Viewport({
+    canvasWidth: 800,
+    canvasHeight: 500,
+    keyboardHeight: 100,
+    pixelsPerSecond: 100,
+  })
+  return { viewport, renderer: new NoteRenderer(clubTheme) }
 }
+const lastPlaced = () => light.place.mock.calls.at(-1)!
 
-describe('glow mode switch', () => {
-  afterEach(() => setGlowMode('baked', 'average'))
+beforeEach(() => vi.clearAllMocks())
 
-  it('swaps the GlowFilter for baked halo sprites and back', () => {
-    setGlowMode('filter')
-    const viewport = new Viewport({
-      canvasWidth: 800,
-      canvasHeight: 500,
-      keyboardHeight: 100,
-      pixelsPerSecond: 100,
-    })
-    const renderer = new NoteRenderer(sunsetTheme, pixiRenderer)
-    renderer.setTracks([track])
-    const notes = renderer.container as unknown as MockNode
-    // The bench toggles glowContainer.renderable: both paths must live in it.
-    const glow = notes.children.find((c) => c.label === 'note-glow')!
-    const baked = glow.children.find((c) => c.label === 'note-glow-baked')!
-    const halos = () => baked.children.filter((s) => s.visible)
-    const draw = (time: number) => renderer.draw([track], time, viewport, new Set([track.id]), null)
+describe('note consumption', () => {
+  it('keeps a note its full length while it sinks past the keys, clipped not squeezed', () => {
+    const { viewport, renderer } = setup()
+    for (const time of [1, 2, 3, 5.99]) {
+      renderer.draw([track], time, viewport, visible, null)
+      const [, y, , height] = lastPlaced()
+      expect(height).toBe(400)
+      expect(y).toBeCloseTo(400 - (6 - time) * 100)
+    }
+    const lights = renderer.container.children.find((c) => c.mask)!
+    expect(lights.mask).toMatchObject({ visible: true, renderable: true })
+  })
 
-    draw(3)
-    expect(glow.filters).toHaveLength(1)
-    expect(baked.visible).toBe(false)
-    expect(halos()).toHaveLength(0)
+  it('follows duration × zoom after a seek and a resize', () => {
+    const { viewport, renderer } = setup()
+    renderer.draw([track], 5, viewport, visible, null)
+    viewport.update({ pixelsPerSecond: 150, canvasHeight: 600 })
+    renderer.draw([track], 3, viewport, visible, null)
+    expect(lastPlaced()[3]).toBe(600)
+    expect(light.begin).toHaveBeenLastCalledWith(500)
+  })
 
-    setGlowMode('baked')
-    draw(3)
-    expect(glow).toMatchObject({ filters: null, visible: true })
-    expect(baked.visible).toBe(true)
-    expect(halos().map((s) => s.tint)).toEqual([sunsetTheme.trackColors[0]])
-    draw(6.5) // past the note's end: nothing sounds
-    expect(glow.visible).toBe(false)
-    expect(halos()).toHaveLength(0)
+  it('draws nothing once the note is over', () => {
+    const { viewport, renderer } = setup()
+    renderer.draw([track], 6, viewport, visible, null)
+    expect(light.place).not.toHaveBeenCalled()
+  })
+})
 
-    setGlowMode('filter')
-    draw(3)
-    expect(glow.filters).toHaveLength(1)
-    expect(baked.visible).toBe(false)
-    renderer.destroy()
+describe('which notes are lit', () => {
+  it('lights a note only while it sounds', () => {
+    const { viewport, renderer } = setup()
+    const active = (time: number) => {
+      renderer.draw([track], time, viewport, visible, null)
+      return lastPlaced()[8]
+    }
+    expect(active(1.9)).toBe(false)
+    expect(active(2)).toBe(true)
+    expect(active(5.9)).toBe(true)
+  })
+
+  it('fades tracks outside the practice focus and never lights them', () => {
+    const { viewport, renderer } = setup()
+    renderer.draw([track], 3, viewport, visible, null)
+    const focused = lastPlaced()[5]
+    renderer.draw([track], 3, viewport, visible, new Set(['another']))
+    expect(lastPlaced()[5]).toBeLessThan(focused / 3)
+    expect(lastPlaced()[8]).toBe(false)
+  })
+
+  it('takes its colours from the room', () => {
+    const { viewport, renderer } = setup()
+    renderer.draw([track], 3, viewport, visible, null)
+    expect(lastPlaced()[4]).toBe(clubTheme.trackColors[0])
+    renderer.updateTheme(winterTheme)
+    renderer.draw([track], 3, viewport, visible, null)
+    expect(lastPlaced()[4]).toBe(winterTheme.trackColors[0])
   })
 })

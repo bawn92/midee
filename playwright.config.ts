@@ -34,6 +34,9 @@ export default defineConfig({
   use: {
     baseURL: BASE_URL,
     headless: true,
+    // Holds the room still when nothing is playing. Runners draw in software,
+    // where repainting it 12 times a second starves the clock and the clicks.
+    contextOptions: { reducedMotion: 'reduce' },
     trace: 'retain-on-failure',
     video: 'off',
   },

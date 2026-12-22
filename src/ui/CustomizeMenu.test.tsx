@@ -1,16 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { PARTICLE_STYLES } from '../renderer/particleStyles'
-import { THEMES } from '../renderer/theme'
 import { CustomizeMenu } from './CustomizeMenu'
 
 vi.mock('../telemetry', () => ({ trackEvent: vi.fn() }))
 
-describe('Appearance panel lifecycle', () => {
+describe('Settings panel lifecycle', () => {
   let menu: CustomizeMenu
   let triggerHost: HTMLDivElement
   let panelHost: HTMLDivElement
   let frames: Map<number, FrameRequestCallback>
   let nextFrame: number
+  const onTogglePianoFocus = vi.fn()
+  const onToggleRoomSound = vi.fn()
 
   beforeEach(() => {
     vi.useFakeTimers()
@@ -35,9 +35,9 @@ describe('Appearance panel lifecycle', () => {
     triggerHost = document.createElement('div')
     panelHost = document.createElement('div')
     document.body.append(triggerHost, panelHost)
-    menu = new CustomizeMenu(triggerHost, panelHost, THEMES, PARTICLE_STYLES, {
-      onSelectTheme: vi.fn(),
-      onSelectParticle: vi.fn(),
+    menu = new CustomizeMenu(triggerHost, panelHost, {
+      onTogglePianoFocus,
+      onToggleRoomSound,
       onToggleChord: vi.fn(),
       onToggleNoteLabels: vi.fn(),
       onSelectLocale: vi.fn(),
@@ -107,6 +107,23 @@ describe('Appearance panel lifecycle', () => {
     panel().querySelector<HTMLButtonElement>('.panel-close-btn')!.click()
     expect(frames.size).toBe(0)
     expect(document.activeElement).toBe(menu.trigger)
+  })
+
+  it.each([
+    ['Piano focus', onTogglePianoFocus, (on: boolean) => menu.setPianoFocus(on)],
+    ['Room sound', onToggleRoomSound, (on: boolean) => menu.setRoomSound(on)],
+  ])('reports the %s switch and shows the state it is given', (name, onToggle, set) => {
+    menu.trigger.click()
+    const toggle = () =>
+      [...panel().querySelectorAll<HTMLElement>('.customize-toggle')].find((b) =>
+        b.textContent?.startsWith(name),
+      )!
+    toggle().click()
+    expect(onToggle).toHaveBeenCalledOnce()
+    set(true)
+    expect(toggle().getAttribute('aria-pressed')).toBe('true')
+    set(false)
+    expect(toggle().getAttribute('aria-pressed')).toBe('false')
   })
 
   it('disposing immediately after opening leaves no delayed listeners, frame, or wrappers', () => {

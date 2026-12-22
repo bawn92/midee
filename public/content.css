@@ -1,16 +1,18 @@
 :root {
-  --bg: #06060e;
-  --bg-soft: #0b0b14;
-  --surface: #111120;
-  --border: #20202e;
-  --text: #e8e8f0;
-  --text-soft: #a5a5b5;
-  --text-dim: #6e6e80;
-  --accent: #f97316;
-  --accent-soft: rgba(249, 115, 22, 0.14);
-  --code-bg: #0d0d18;
-  --code-border: #1a1a28;
-  --max: 720px;
+  --bg: #120c08;
+  --bg-soft: #1a120c;
+  --surface: #1e130d;
+  --border: rgba(214, 176, 118, 0.18);
+  --text: #f0e2c6;
+  --text-soft: #cdb996;
+  --text-dim: #a18c6d;
+  --accent: #e0a458;
+  --accent-soft: rgba(224, 164, 88, 0.09);
+  --code-bg: #1a120c;
+  --code-border: rgba(214, 176, 118, 0.14);
+  --display: 'Sorts Mill Goudy', ui-serif, Georgia, serif;
+  --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --max: 700px;
 }
 
 * { box-sizing: border-box; }
@@ -20,7 +22,7 @@ html, body {
   padding: 0;
   background: var(--bg);
   color: var(--text);
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  font-family: 'Public Sans', system-ui, -apple-system, sans-serif;
   font-size: 17px;
   line-height: 1.65;
   -webkit-font-smoothing: antialiased;
@@ -34,6 +36,12 @@ body {
 
 a { color: var(--accent); text-decoration: none; }
 a:hover { text-decoration: underline; }
+.page-main :is(p, li, td) a {
+  text-decoration: underline;
+  text-decoration-color: rgba(224, 164, 88, 0.4);
+  text-underline-offset: 0.18em;
+}
+.page-main :is(p, li, td) a:hover { text-decoration-color: currentColor; }
 
 .page-header {
   display: flex;
@@ -50,17 +58,18 @@ a:hover { text-decoration: underline; }
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  font-weight: 600;
+  font-family: var(--display);
   color: var(--text);
-  font-size: 1.02rem;
+  font-size: 1.7rem;
+  line-height: 1;
 }
 .brand:hover { text-decoration: none; color: var(--accent); }
 
 .page-nav {
   display: flex;
-  gap: 1.25rem;
-  font-size: 0.95rem;
+  gap: 1.4rem;
+  font-family: var(--display);
+  font-size: 1.1rem;
 }
 .page-nav a { color: var(--text-soft); white-space: nowrap; }
 .page-nav a:hover { color: var(--text); text-decoration: none; }
@@ -74,19 +83,20 @@ a:hover { text-decoration: underline; }
 }
 
 .page-main h1 {
-  font-family: 'Instrument Serif', Georgia, serif;
+  font-family: var(--display);
   font-weight: 400;
-  font-size: clamp(2rem, 4vw, 2.75rem);
-  line-height: 1.15;
-  margin: 0 0 0.75rem;
-  letter-spacing: -0.01em;
+  font-size: clamp(2.1rem, 4.4vw, 3rem);
+  line-height: 1.12;
+  margin: 0 0 0.9rem;
+  text-wrap: balance;
 }
 
 .page-main h2 {
-  font-size: 1.35rem;
-  font-weight: 600;
-  margin: 2.75rem 0 0.9rem;
-  letter-spacing: -0.005em;
+  font-family: var(--display);
+  font-size: 1.75rem;
+  font-weight: 400;
+  line-height: 1.2;
+  margin: 2.75rem 0 0.8rem;
 }
 
 .page-main h3 {
@@ -116,23 +126,22 @@ a:hover { text-decoration: underline; }
   margin-bottom: 0.4rem;
 }
 
-.page-main strong { color: #fff; font-weight: 600; }
+.page-main strong { color: var(--text); font-weight: 600; }
 .page-main em { color: var(--text); }
 
 .page-main blockquote {
   margin: 1.5rem 0;
-  padding: 0.75rem 1.25rem;
-  border-left: 3px solid var(--accent);
-  background: var(--accent-soft);
-  color: var(--text);
-  border-radius: 4px;
+  padding: 0.2rem 0 0.2rem 1.25rem;
+  border-left: 1px solid var(--accent);
+  color: var(--text-soft);
+  font: italic 1.2rem / 1.5 var(--display);
 }
 .page-main blockquote p:last-child { margin-bottom: 0; }
 
 .page-main pre {
   background: var(--code-bg);
   border: 1px solid var(--code-border);
-  border-radius: 8px;
+  border-radius: 3px;
   padding: 1rem 1.15rem;
   overflow-x: auto;
   margin: 1.5rem 0;
@@ -140,20 +149,20 @@ a:hover { text-decoration: underline; }
   line-height: 1.55;
 }
 .page-main pre code {
-  font-family: 'JetBrains Mono', 'SF Mono', Menlo, monospace;
+  font-family: var(--mono);
   background: none;
   padding: 0;
   border: 0;
-  color: #d8d8e0;
+  color: var(--text);
 }
 .page-main code {
-  font-family: 'JetBrains Mono', 'SF Mono', Menlo, monospace;
+  font-family: var(--mono);
   font-size: 0.9em;
   background: var(--code-bg);
   border: 1px solid var(--code-border);
-  border-radius: 4px;
+  border-radius: 2px;
   padding: 0.1em 0.4em;
-  color: #e8c394;
+  color: #e6c48f;
 }
 
 .page-main table {
@@ -196,12 +205,12 @@ a:hover { text-decoration: underline; }
   padding: 2rem 1.5rem;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 3px;
   text-align: center;
 }
 .page-cta h2 {
-  margin: 0 0 0.5rem;
-  font-size: 1.2rem;
+  margin: 0 0 0.4rem;
+  font-size: 1.7rem;
 }
 .page-cta p {
   color: var(--text-soft);
@@ -229,7 +238,6 @@ a:hover { text-decoration: underline; }
   flex-shrink: 0;
   padding: 0.55rem 1.1rem;
   font-size: 0.9rem;
-  box-shadow: none;
 }
 @media (max-width: 560px) {
   .page-cta--mid {
@@ -241,17 +249,16 @@ a:hover { text-decoration: underline; }
 .cta-button {
   display: inline-block;
   background: var(--accent);
-  color: #0a0606;
+  color: #21150c;
   padding: 0.7rem 1.5rem;
-  border-radius: 8px;
+  border-radius: 3px;
   font-weight: 600;
   text-decoration: none;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  transition: background 0.15s ease;
 }
 .cta-button:hover {
   text-decoration: none;
-  transform: translateY(-1px);
-  box-shadow: 0 6px 24px rgba(249, 115, 22, 0.28);
+  background: #edb870;
 }
 
 /* Sitewide guide links, injected by scripts/build-content.mjs → guidesFooter. */
@@ -265,10 +272,7 @@ a:hover { text-decoration: underline; }
   border-bottom: 1px solid var(--border);
 }
 .footer-guides h2 {
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font: italic 400 1.1rem / 1.3 var(--display);
   color: var(--text-dim);
   margin: 0 0 0.6rem;
 }

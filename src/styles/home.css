@@ -1,0 +1,469 @@
+/* ─────────────────────────────────────────
+   HOME — what is lying on the piano
+
+   No card and no hero. The room is painted on the canvas; the visitor is at
+   the bench, and the things on the piano lid are the ways in: a set list, the
+   apartment key, a practice book. The drop zone covers the whole window but
+   lets clicks through, so the piano itself is playable from here too.
+───────────────────────────────────────── */
+
+#dropzone {
+  position: absolute;
+  inset: 0 0 var(--keyboard-h);
+  z-index: 100;
+  opacity: 1;
+  pointer-events: none;
+  transition: opacity 0.6s var(--ease-out);
+}
+
+#dropzone.dz--hidden {
+  opacity: 0;
+  /* Hidden rather than unmounted, so nothing underneath loses its clicks. */
+  visibility: hidden;
+  transition:
+    opacity 0.35s var(--ease-out),
+    visibility 0s linear 0.35s;
+}
+
+#dropzone:not(.dz--hidden) :is(.setlist, .thing, .home-aside a, .home-aside button) {
+  pointer-events: auto;
+}
+
+.piano-top {
+  position: absolute;
+  inset: 0;
+}
+
+/* ── Set list ── */
+
+.setlist {
+  --ink-soft: #5a442c;
+  --ink-rule: rgba(60, 38, 20, 0.24);
+  --pencil: #5b5148;
+
+  position: absolute;
+  bottom: 26px;
+  left: clamp(28px, 11vw, 210px);
+  width: 348px;
+  padding: 34px 34px 24px;
+  color: var(--ink);
+  transform: rotate(-1.2deg);
+  transform-origin: 40% 100%;
+}
+
+.setlist .songs {
+  --ink-soft: inherit;
+  --ink-rule: inherit;
+  --pencil: inherit;
+}
+
+/* The painted sheet sits behind the writing so its edges can be uneven
+   without the text following them. */
+.setlist::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: url("../assets/rooms/paper.webp") center / 100% 100% no-repeat;
+  filter: brightness(0.86) sepia(0.12) drop-shadow(0 10px 9px rgba(0, 0, 0, 0.55));
+  transition: filter 0.3s var(--ease-out);
+}
+
+#dropzone.drag-over .setlist::before {
+  filter: brightness(1) drop-shadow(0 14px 14px rgba(0, 0, 0, 0.6));
+}
+
+.setlist-title {
+  font: 400 30px / 1.05 var(--font-display);
+  letter-spacing: -0.01em;
+}
+
+.setlist-sub {
+  margin-top: 8px;
+  color: var(--ink-soft);
+  font: 400 14.5px / 1.35 var(--font-display);
+}
+
+/* The same list is used in the file picker, on dark lacquer; these are its
+   colours there. */
+.songs {
+  --ink-soft: var(--text-muted);
+  --ink-rule: var(--border);
+  --pencil: var(--text-dim);
+
+  margin-top: 16px;
+  list-style: none;
+}
+
+.song {
+  position: relative;
+  border-top: 1px solid var(--ink-rule);
+}
+
+.song-pick {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "title time" "by contour";
+  align-items: baseline;
+  column-gap: 12px;
+  width: 100%;
+  padding: 8px 0 7px;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.song-title {
+  grid-area: title;
+  overflow: hidden;
+  font: 400 18.5px / 1.2 var(--font-display);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.song-by {
+  grid-area: by;
+  overflow: hidden;
+  color: var(--ink-soft);
+  font: italic 400 14px / 1.3 var(--font-display);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.song-time {
+  grid-area: time;
+  color: var(--ink-soft);
+  font: 400 14.5px / 1.2 var(--font-display);
+  text-align: right;
+}
+
+.song-contour {
+  grid-area: contour;
+  align-self: center;
+  justify-self: end;
+  width: 52px;
+  height: 14px;
+  fill: none;
+  stroke: var(--pencil);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.1;
+  opacity: 0.6;
+  transition: opacity 0.2s;
+}
+
+/* Struck under in pencil, the way you would mark the one you're playing. */
+.song-pick:hover .song-title,
+.setlist-own:hover {
+  text-decoration: underline;
+  text-decoration-color: rgba(91, 81, 72, 0.75);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+}
+
+.song-pick:hover .song-contour {
+  opacity: 1;
+}
+
+.song-forget {
+  position: absolute;
+  top: 50%;
+  right: -26px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  background: none;
+  color: var(--ink-soft);
+  opacity: 0;
+  transform: translateY(-50%);
+  cursor: pointer;
+}
+
+.song:hover .song-forget,
+.song-forget:focus-visible {
+  opacity: 1;
+}
+
+.setlist-own {
+  display: block;
+  width: 100%;
+  padding: 12px 0 6px;
+  border: 0;
+  border-top: 1px solid var(--ink-rule);
+  background: none;
+  color: var(--ink);
+  font: italic 400 18.5px / 1.2 var(--font-display);
+  text-align: left;
+  cursor: pointer;
+}
+
+.setlist :is(button):focus-visible {
+  outline: 2px solid #8a5a22;
+  outline-offset: 2px;
+}
+
+/* ── Key and practice book ── */
+
+.piano-things {
+  position: absolute;
+  bottom: 10px;
+  left: calc(clamp(28px, 11vw, 210px) + 384px);
+  display: flex;
+  align-items: flex-end;
+  gap: clamp(8px, 2.4vw, 44px);
+}
+
+.thing {
+  position: relative;
+  display: block;
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.thing--key {
+  width: clamp(230px, 23vw, 330px);
+}
+
+.thing--book {
+  width: clamp(210px, 21vw, 300px);
+}
+
+.thing img {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: brightness(0.9) drop-shadow(0 7px 6px rgba(0, 0, 0, 0.5));
+  transition:
+    transform 0.3s var(--ease-out),
+    filter 0.3s var(--ease-out);
+}
+
+.thing-writing {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  text-align: center;
+  transition: transform 0.3s var(--ease-out);
+}
+
+.thing--key .thing-writing {
+  top: 24%;
+  left: 47%;
+  width: 46%;
+  height: 46%;
+  rotate: 7.5deg;
+}
+
+.thing--book .thing-writing {
+  top: 24%;
+  left: 26%;
+  width: 52%;
+  height: 44%;
+  rotate: 2deg;
+}
+
+.thing-name {
+  font: 400 clamp(17px, 1.65vw, 23px) / 1.05 var(--font-display);
+}
+
+.thing-note {
+  margin-top: 3px;
+  color: #55402b;
+  font: italic 400 clamp(12.5px, 1vw, 14.5px) / 1.15 var(--font-display);
+}
+
+.thing:hover :is(img, .thing-writing) {
+  transform: translateY(-5px);
+}
+
+.thing:hover img {
+  filter: brightness(1.04) drop-shadow(0 14px 10px rgba(0, 0, 0, 0.45));
+}
+
+.thing:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+
+/* ── The small print, on the lacquer at the right ── */
+
+.home-aside {
+  position: absolute;
+  right: 24px;
+  bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  max-width: 188px;
+  color: var(--text-muted);
+  font: 400 13.5px / 1.4 var(--font-display);
+  text-align: right;
+}
+
+.home-midi-status[data-midi-status="connected"] {
+  color: var(--accent);
+}
+
+.home-drop-hint :is(code, kbd) {
+  color: var(--text);
+  font: inherit;
+  font-style: italic;
+}
+
+.home-sound {
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.home-sound:hover {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.home-meta-links {
+  display: flex;
+  gap: 2px;
+  margin: 2px -7px 0 0;
+}
+
+.home-meta-link {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  color: var(--text-muted);
+}
+
+.home-meta-link:hover {
+  color: var(--text);
+}
+
+.home-aside :is(a, button):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* ── Narrower windows ── */
+
+@media (max-width: 1380px) {
+  .setlist {
+    left: 24px;
+  }
+
+  .piano-things {
+    left: 392px;
+  }
+
+  .thing--key {
+    width: 245px;
+  }
+
+  .thing--book {
+    width: 225px;
+  }
+}
+
+@media (max-width: 1180px) {
+  .thing--key {
+    width: 200px;
+  }
+
+  .thing--book {
+    width: 185px;
+  }
+
+  .piano-things .thing-name {
+    font-size: 16px;
+  }
+
+  .piano-things .thing-note {
+    display: none;
+  }
+}
+
+/* Too little lid for everything side by side: the list on top, the key and the
+   book below it, the small print last. The column scrolls. */
+@media (max-width: 1010px) {
+  #dropzone:not(.dz--hidden) {
+    overflow-y: auto;
+    pointer-events: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+  }
+
+  .piano-top {
+    position: static;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    min-height: 100%;
+    padding: calc(76px + env(safe-area-inset-top)) 16px 12px;
+  }
+
+  .setlist {
+    position: relative;
+    bottom: auto;
+    left: auto;
+    width: min(348px, 100%);
+    margin-top: auto;
+    padding: 28px 28px 18px;
+    transform: rotate(-0.8deg);
+  }
+
+  .piano-things {
+    position: static;
+    justify-content: center;
+    gap: 10px;
+    width: min(400px, 100%);
+  }
+
+  .thing--key {
+    width: 53%;
+  }
+
+  .thing--book {
+    width: 45%;
+  }
+
+  .home-aside {
+    position: static;
+    display: flex;
+    flex-flow: row wrap;
+    align-items: center;
+    justify-content: center;
+    column-gap: 16px;
+    max-width: 360px;
+    text-align: center;
+  }
+
+  .home-meta-links {
+    margin: 0;
+  }
+}
+
+/* A phone has nothing to drag in and no letter keys to play. */
+#dropzone.dropzone--touch .home-drop-hint {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .song-forget {
+    opacity: 0.75;
+  }
+}

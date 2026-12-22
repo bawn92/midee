@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { isBlackKey, type MidiNote } from '../core/midi/types'
 import { BLACK_KEY_HEIGHT_RATIO } from './keyGeometry'
+import { windowOf } from './pianoFocus'
 import { Viewport, type ViewportConfig, visibleNoteRange } from './viewport'
 
 const note = (time: number, duration: number): MidiNote => ({
@@ -215,5 +216,27 @@ describe('Viewport.buildKeyLayout with narrowed pitch range (fit-to-piece)', () 
     const narrowedWhiteW = vp.pitchWidth(60)
     // Fewer keys across the same canvas ⇒ each key is wider.
     expect(narrowedWhiteW).toBeGreaterThan(fullWhiteW)
+  })
+})
+
+describe('Viewport camera window', () => {
+  const config = { canvasWidth: 1000, canvasHeight: 600, keyboardHeight: 100, pixelsPerSecond: 200 }
+
+  it('matches the pitch range it comes to rest on', () => {
+    const range = new Viewport({ ...config, pitchMin: 48, pitchMax: 84 })
+    const camera = new Viewport({ ...config, window: windowOf({ min: 48, max: 84 }) })
+    for (const [pitch, pos] of range.getAllKeyPositions()) {
+      expect(camera.pitchToX(pitch)).toBeCloseTo(pos.x)
+      expect(camera.pitchWidth(pitch)).toBeCloseTo(pos.width)
+    }
+  })
+
+  it('lays out the keys it is leaving behind, and gives way when cleared', () => {
+    const v = new Viewport({ ...config, window: { start: 10.5, count: 20 } })
+    expect(v.hasKey(21)).toBe(true)
+    expect(v.pitchToX(21)).toBeCloseTo(-525)
+    v.update({ window: null, pitchMin: 60, pitchMax: 72 })
+    expect(v.hasKey(21)).toBe(false)
+    expect(v.pitchToX(60)).toBe(0)
   })
 })

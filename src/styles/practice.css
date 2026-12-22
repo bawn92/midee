@@ -1,0 +1,222 @@
+/* ─────────────────────────────────────────
+   PRACTICE — the book, open at its contents page
+───────────────────────────────────────── */
+
+.learn-hub {
+  position: absolute;
+  inset: calc(72px + env(safe-area-inset-top)) 0 var(--keyboard-h);
+  display: grid;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+/* Set between the lamp and the window, so both stay in view. */
+.practice-page {
+  position: relative;
+  isolation: isolate;
+  width: min(470px, calc(100vw - 32px));
+  margin: auto auto 22px clamp(16px, 25vw, 520px);
+  padding: 40px 46px 32px;
+  color: var(--ink);
+}
+
+:is(.practice-page, .iv-card)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: url("../assets/rooms/paper.webp") center / 100% 100% no-repeat;
+  filter: brightness(0.85) sepia(0.24) drop-shadow(0 12px 12px rgba(0, 0, 0, 0.6));
+  transform: rotate(0.5deg);
+}
+
+.practice-title {
+  font: 400 33px / 1.05 var(--font-display);
+  letter-spacing: -0.01em;
+}
+
+.lessons {
+  margin-top: 18px;
+  list-style: none;
+}
+
+.lesson {
+  display: block;
+  width: 100%;
+  padding: 13px 0 14px;
+  border: 0;
+  border-top: 1px solid rgba(60, 38, 20, 0.24);
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.lesson > span {
+  display: block;
+}
+
+.lesson-title {
+  font: 400 21px / 1.15 var(--font-display);
+}
+
+.lesson--first .lesson-title {
+  font-size: 26px;
+}
+
+.lesson-blurb {
+  margin-top: 4px;
+  color: #55402b;
+  font: 400 15px / 1.38 var(--font-display);
+}
+
+.lesson-action {
+  overflow: hidden;
+  margin-top: 7px;
+  color: #7a3a1c;
+  font: italic 400 16px / 1.25 var(--font-display);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lesson:hover .lesson-title {
+  text-decoration: underline;
+  text-decoration-color: rgba(91, 81, 72, 0.75);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+}
+
+.lesson:focus-visible {
+  outline: 2px solid #8a5a22;
+  outline-offset: 2px;
+}
+
+.lessons-later {
+  padding-top: 13px;
+  border-top: 1px solid rgba(60, 38, 20, 0.24);
+  color: #665138;
+  font: italic 400 15px / 1.35 var(--font-display);
+}
+
+/* ── Ear training, on the same page of the book ── */
+
+.iv-card {
+  --text: var(--ink);
+  --text-muted: #55402b;
+  --text-dim: #665138;
+  --border: rgba(60, 38, 20, 0.3);
+  --border-hi: rgba(60, 38, 20, 0.6);
+  --accent: #7a3a1c;
+
+  inset: auto auto calc(var(--keyboard-h) + 22px) clamp(16px, 25vw, 520px);
+  isolation: isolate;
+  width: min(490px, calc(100vw - 32px));
+  max-height: calc(100% - var(--keyboard-h) - 90px);
+  margin: 0;
+  padding: 36px 44px 30px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.iv-card :is(.iv-card__prompt-hint, .iv-card__feedback-copy, .iv-card__progress-meta) {
+  font: 400 15.5px / 1.35 var(--font-display);
+}
+
+.iv-card :is(.iv-card__listen, .iv-card__next) {
+  background: #3a2414;
+  color: var(--cream);
+  font: 400 18px / 1 var(--font-display);
+}
+
+.iv-card .iv-card__listen-glyph {
+  background: none;
+}
+
+.iv-card .iv-card__answers {
+  grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+}
+
+.iv-card .iv-answer__short {
+  font: 400 25px / 1 var(--font-display);
+}
+
+.iv-card .iv-answer__full {
+  font: italic 400 14px / 1.1 var(--font-display);
+}
+
+.iv-card .iv-answer.iv-answer--correct {
+  border-color: #3f6b35;
+  background: rgba(63, 107, 53, 0.14);
+  box-shadow: none;
+}
+
+.iv-card :is(.iv-answer--correct .iv-answer__short, .iv-card__feedback-badge--ok) {
+  color: #35602c;
+}
+
+.iv-card .iv-answer.iv-answer--wrong {
+  border-color: #9c3a26;
+  background: rgba(156, 58, 38, 0.12);
+}
+
+.iv-card .iv-card__feedback-badge--miss {
+  color: #8c301d;
+}
+
+.iv-card :is(.iv-card__hint-row, .iv-card__score) {
+  font: 400 14.5px / 1.3 var(--font-display);
+}
+
+.iv-card :is(.iv-card__hint-row kbd, .iv-card__score) {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: italic 400 15px / 1.3 var(--font-display);
+}
+
+/* A fortnight of practice, ticked off in pencil. */
+.streak-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 14px;
+  color: #55402b;
+  font: 400 15px / 1 var(--font-display);
+}
+
+.streak-row__dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-left: auto;
+}
+
+.streak-dot {
+  width: 1.5px;
+  height: 5px;
+  background: rgba(70, 60, 52, 0.4);
+  rotate: 9deg;
+}
+
+.streak-dot--filled {
+  height: 14px;
+  background: #4a4139;
+}
+
+@media (max-width: 720px) {
+  .learn-hub {
+    inset-block-start: calc(64px + env(safe-area-inset-top));
+  }
+
+  .practice-page {
+    margin: auto auto 14px;
+    padding: 30px 30px 24px;
+  }
+
+  .iv-card {
+    left: 16px;
+    padding: 26px 26px 22px;
+  }
+}

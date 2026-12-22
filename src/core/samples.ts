@@ -7,7 +7,6 @@ export interface Sample {
   id: string
   title: string
   composer: string
-  accent: string // CSS color — poster gradient + sparkline
   url: string // served from public/samples
   displayName: string // used as the MidiFile.name after parse
 }
@@ -17,7 +16,6 @@ export const SAMPLES: readonly Sample[] = [
     id: 'chopin-nocturne-op9-2',
     title: 'Nocturne Op. 9 No. 2',
     composer: 'Chopin',
-    accent: '#06b6d4',
     url: `${import.meta.env.BASE_URL}samples/chopin-nocturne-op9-2.mid`,
     displayName: 'Chopin - Nocturne Op. 9 No. 2',
   },
@@ -25,7 +23,6 @@ export const SAMPLES: readonly Sample[] = [
     id: 'chopin-fantaisie-impromptu-op66',
     title: 'Fantaisie-Impromptu',
     composer: 'Chopin',
-    accent: '#a78bfa',
     url: `${import.meta.env.BASE_URL}samples/chopin-fantaisie-impromptu-op66.mid`,
     displayName: 'Chopin - Fantaisie-Impromptu',
   },
@@ -33,7 +30,6 @@ export const SAMPLES: readonly Sample[] = [
     id: 'bach-prelude-c',
     title: 'Prelude in C',
     composer: 'J.S. Bach',
-    accent: '#f97316',
     url: `${import.meta.env.BASE_URL}samples/bach-prelude-in-c.mid`,
     displayName: 'Bach - Prelude in C (BWV 846)',
   },

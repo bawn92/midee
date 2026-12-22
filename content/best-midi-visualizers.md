@@ -66,7 +66,7 @@ The main advantages are:
 - Free, with no watermark.
 - Browser-based, with no install.
 - Client-side, with no MIDI upload.
-- Piano-roll visualization with themes and particles.
+- Piano-roll visualization set in a painted jazz club.
 - Learn mode with play-along, sight reading, and intervals.
 - MP4 export for YouTube, TikTok, Reels, and sharing.
 - Live MIDI keyboard support for jamming.

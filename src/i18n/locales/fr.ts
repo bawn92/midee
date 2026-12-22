@@ -5,24 +5,20 @@ import type { Messages } from './en'
 
 const fr: Messages = {
   // ── Home / dropzone ─────────────────────────────────────────
-  'home.kicker': 'midee · visualiseur MIDI',
-  'home.title.html': 'Jouez des <em>notes</em>,<br/>voyez-les éclore.',
-  'home.subtitle':
-    'Ouvrez un fichier MIDI pour le visualiser, ou jouez en direct avec votre clavier, votre souris, ou un contrôleur MIDI.',
+  'home.setlist.title': 'Ce soir au piano',
+  'home.setlist.sub':
+    'Choisissez un morceau et regardez-le se jouer, ou apportez votre fichier MIDI.',
+  'home.setlist.own': 'Ouvrir votre fichier MIDI',
+  'home.key.note': 'Chez vous, pour vous',
+  'home.sound.on': 'Son de la salle : activé',
+  'home.sound.off': 'Son de la salle : coupé',
   'home.cta.openMidi': 'Ouvrir MIDI',
   'home.cta.playLive': 'Jouer en direct',
   'home.cta.learn.title': 'Pratiquer et apprendre',
-  'home.cta.learn.sub': 'Exercices guidés · morceaux à jouer',
-  'home.cta.learn.badge': 'Nouveau',
-  'home.samples.label': 'ou explorez un exemple',
-  'home.recents.label': 'reprenez où vous en étiez, ou explorez un exemple',
-  'home.recentsOnly.label': 'reprenez où vous en étiez',
   'card.recent.tag': 'Récent',
-  'card.recent.sub': 'Votre fichier · {duration}',
   'card.recent.forget': 'Retirer {name} des récents',
   'home.dropHint.html':
     'Déposez un <code>.mid</code> n’importe où · jouez avec <kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>…',
-  'home.midi.lookingFor': 'Recherche d’un MIDI…',
   'home.midi.ready': 'Périphérique MIDI prêt',
   'home.midi.blocked': 'Activez MIDI depuis la barre du haut',
   'home.midi.unavailable': 'Web MIDI indisponible dans ce navigateur',
@@ -71,12 +67,16 @@ const fr: Messages = {
   'topStrip.midi.blockedPill': 'Activer MIDI',
   'topStrip.midi.pillFallback': 'MIDI',
 
-  // ── Appearance / customize popover ──────────────────────────
-  'customize.aria': 'Apparence',
-  'customize.title': 'Apparence',
-  'customize.theme': 'Thème',
-  'customize.new': 'Nouveau',
-  'customize.particles': 'Particules',
+  // ── Settings popover ──────────────────────────
+  'customize.aria': 'Réglages',
+  'customize.title': 'Réglages',
+  'focus.label': 'Focus',
+  'focus.name': 'Focus piano',
+  'focus.enter': 'Se rapprocher du piano (F)',
+  'focus.leave': 'Revenir dans la salle (F)',
+  'focus.sub': 'Au plus près des touches, avec des notes qui tombent en barres simples',
+  'customize.roomSound': 'Son de la salle',
+  'customize.roomSound.sub': 'Murmures au club, vent dehors à la maison',
   'customize.chord': 'Affichage des accords',
   'customize.chord.sub': 'Nommer les accords joués · mode direct',
   'customize.noteLabels': 'Noms des notes',
@@ -254,10 +254,8 @@ const fr: Messages = {
   'doc.title.learn': 'midee · apprendre',
 
   // ── Learn hub ───────────────────────────────────────────────
-  'learn.hub.recommended': 'Recommandé',
   'learn.hub.uploadMidi': 'Importer un MIDI',
   'learn.hub.startWith': 'Démarrer · {name}',
-  'learn.hub.explore': 'Explorer',
   'learn.hub.comingSoon': 'Bientôt',
 
   'learn.category.playAlong': 'Jouer avec le morceau',
@@ -487,7 +485,7 @@ const fr: Messages = {
     'Rien d’enregistré - jouez quelques notes pendant que Record est activé.',
   'toast.updated': 'Mis à jour vers la dernière version',
 
-  'onboarding.localeDetected': 'Affichage en {language} · changez dans Apparence',
+  'onboarding.localeDetected': 'Affichage en {language} · changez dans Réglages',
 }
 
 export default fr
