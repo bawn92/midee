@@ -878,6 +878,7 @@ export class PianoRollRenderer {
     }
 
     this.keyboardRenderer.drawActiveKeys(activeColors, this.viewport)
+    this.keyboardRenderer.drawRange(this.viewport)
     this.particles.update(dt)
 
     if (this.externalLayers.length > 0) {
@@ -1124,6 +1125,43 @@ export class PianoRollRenderer {
         : this.benchHeight,
     )
     this.resize(window.innerWidth, window.innerHeight, resolution)
+  }
+
+  setPlayableRange(start: number, end: number): void {
+    this.keyboardRenderer.setPlayableRange(start, end)
+    if (!this.exportMode) this.presentFrame()
+  }
+
+  refreshPlacement(): void {
+    if (!this.exportMode) this.presentFrame()
+  }
+
+  keyBandRect(
+    start: number,
+    end: number,
+  ): { left: number; top: number; width: number; height: number } | null {
+    if (!this.viewport.hasKey(start) || !this.viewport.hasKey(end)) return null
+    const bounds = this.canvas.getBoundingClientRect()
+    const { canvasWidth, canvasHeight } = this.viewport.config
+    if (bounds.width < 2 || bounds.height < 2 || canvasWidth < 1 || canvasHeight < 1) return null
+    const scaleX = bounds.width / canvasWidth
+    const scaleY = bounds.height / canvasHeight
+    const x0 = this.viewport.pitchToX(start) * scaleX
+    const x1 = (this.viewport.pitchToX(end) + this.viewport.pitchWidth(end)) * scaleX
+    return {
+      left: bounds.left + x0,
+      top: bounds.top + (canvasHeight - this.keyboardHeight) * scaleY,
+      width: Math.max(12, x1 - x0),
+      height: Math.max(12, this.keyboardHeight * scaleY),
+    }
+  }
+
+  pitchFromClientX(clientX: number): number {
+    const bounds = this.canvas.getBoundingClientRect()
+    if (bounds.width <= 0) return 21
+    const x = ((clientX - bounds.left) / bounds.width) * this.viewport.config.canvasWidth
+    const y = this.viewport.config.canvasHeight - 2
+    return this.viewport.pitchAtPoint(x, y) ?? 21
   }
 
   destroy(): void {

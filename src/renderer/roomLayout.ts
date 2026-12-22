@@ -43,7 +43,7 @@ const candle = (x: number, y: number, radius: number, strength = 0.5): Lamp => (
   radius,
   strength,
   color: CANDLE,
-  flicker: 0.3,
+  flicker: 0.48,
 })
 
 const PANE_COLUMNS = [
@@ -85,8 +85,8 @@ export const ROOM_LAYOUTS: Record<RoomId, RoomLayout> = {
     wash: { gain: 1, gel: '#ffffff' },
     panes: PANE_COLUMNS.flatMap(([x, w]) => PANE_ROWS.map(([y, h]) => ({ x, y, w, h }))),
     lamps: [
-      { x: 210, y: 176, radius: 190, color: 0xffb45a, strength: 0.34, flicker: 0.07 },
-      { x: 210, y: 180, radius: 70, color: 0xffcf86, strength: 0.3, flicker: 0.07 },
+      { x: 210, y: 176, radius: 190, color: 0xffb45a, strength: 0.34, flicker: 0.2 },
+      { x: 210, y: 180, radius: 70, color: 0xffcf86, strength: 0.38, flicker: 0.42 },
       { x: 698, y: 120, radius: 230, color: 0x6f8fc4, strength: 0.1, flicker: 0.02 },
       { x: 763, y: 302, radius: 18, color: 0xffb04e, strength: 0.4, flicker: 0.1 },
     ],

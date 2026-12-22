@@ -1,4 +1,5 @@
 import type { MasterClock } from '../../core/clock/MasterClock'
+import { foldPitchIntoRange } from '../../core/keyboardRange'
 import { MIDI_MAX, MIDI_MIN, type MidiFile } from '../../core/midi/types'
 import { createEventSignal } from '../../store/eventSignal'
 
@@ -129,6 +130,9 @@ export class PracticeEngine {
     typeof performance !== 'undefined' ? performance.now() : Date.now()
 
   private visibleTrackIds: Set<string> | null = null
+  private playableMin = MIDI_MIN
+  private playableMax = MIDI_MAX
+  private fitToRange = false
 
   private unsubClock: (() => void) | null = null
 
@@ -147,9 +151,30 @@ export class PracticeEngine {
     this.publish()
   }
 
+  setPlayableRange(min: number, max: number, fitToRange?: boolean): void {
+    const nextMin = Math.min(min, max)
+    const nextMax = Math.max(min, max)
+    const nextFit = fitToRange ?? this.fitToRange
+    if (
+      nextMin === this.playableMin &&
+      nextMax === this.playableMax &&
+      nextFit === this.fitToRange
+    ) {
+      return
+    }
+    this.playableMin = nextMin
+    this.playableMax = nextMax
+    this.fitToRange = nextFit
+    this.commitFilterChange()
+  }
+
   setVisibleTracks(ids: Iterable<string> | null): void {
-    const previousWaitStep = this.waiting ? (this.steps[this.nextStepIdx] ?? null) : null
     this.visibleTrackIds = ids ? new Set(ids) : null
+    this.commitFilterChange()
+  }
+
+  private commitFilterChange(): void {
+    const previousWaitStep = this.waiting ? (this.steps[this.nextStepIdx] ?? null) : null
     this.rebuildSteps()
     this.releaseInternalState()
     if (!this.enabled) {
@@ -277,11 +302,22 @@ export class PracticeEngine {
 
   private reengageFilteredWait(previousStep: PracticeStep): boolean {
     if (!this.enabled) return false
-    const idx = this.steps.findIndex(
-      (step) =>
-        Math.abs(step.time - previousStep.time) <= STEP_GROUPING_SEC &&
-        setsIntersect(step.pitches, previousStep.pitches),
-    )
+    // Prefer a step that still contains a pitch we were waiting on. Fit-to-range
+    // can retarget every pitch in the chord, so the same onset with a new set
+    // of pitches is still this wait — a later chord inside the grouping window
+    // is not.
+    let sameOnset = -1
+    let intersecting = -1
+    for (let i = 0; i < this.steps.length; i++) {
+      const step = this.steps[i]!
+      if (Math.abs(step.time - previousStep.time) > STEP_GROUPING_SEC) continue
+      if (setsIntersect(step.pitches, previousStep.pitches)) {
+        intersecting = i
+        break
+      }
+      if (sameOnset < 0 && Math.abs(step.time - previousStep.time) <= 0.001) sameOnset = i
+    }
+    const idx = intersecting >= 0 ? intersecting : sameOnset
     if (idx < 0) return false
     this.nextStepIdx = idx
     this.engageWait(this.steps[idx]!)
@@ -322,6 +358,18 @@ export class PracticeEngine {
     this.nextStepIdx = -1
   }
 
+  private placePitch(pitch: number): number | null {
+    if (pitch >= this.playableMin && pitch <= this.playableMax) return pitch
+    if (!this.fitToRange) return null
+    const folded = foldPitchIntoRange(pitch, {
+      start: this.playableMin,
+      size: Math.max(1, this.playableMax - this.playableMin + 1),
+    })
+    return folded && folded.pitch >= this.playableMin && folded.pitch <= this.playableMax
+      ? folded.pitch
+      : null
+  }
+
   private rebuildSteps(): void {
     if (!this.midi) {
       this.steps = []
@@ -341,9 +389,11 @@ export class PracticeEngine {
         // No key for it on an 88-key piano — the player can't press it, and
         // the roll doesn't draw it, so waiting on it would stall forever.
         if (note.pitch < MIDI_MIN || note.pitch > MIDI_MAX) continue
+        const pitch = this.placePitch(note.pitch)
+        if (pitch === null) continue
         onsets.push({
           time: note.time,
-          pitch: note.pitch,
+          pitch,
           end: note.time + note.duration,
         })
       }

@@ -510,6 +510,54 @@ export const en = {
   // Shown once on first visit if a non-English locale was auto-detected,
   // so the user knows they CAN switch and where to do it.
   'onboarding.localeDetected': 'Showing in {language} · change in Settings',
+
+  // ── Keyboard range ─────────────────────────────────────────
+  'kbdRange.title': 'Keyboard range',
+  'kbdRange.tip':
+    'The on-screen piano stays 88 keys. This window is what your controller plays: MIDI is transposed so its lowest key matches the window. Wait mode skips notes outside it.',
+  'kbdRange.aria': 'Keyboard range {low} to {high}, {count} keys',
+  'kbdRange.keyCount': '{count} keys',
+  'kbdRange.semitoneDown': 'Shift range down a semitone',
+  'kbdRange.semitoneUp': 'Shift range up a semitone',
+  'kbdRange.octaveDown': 'Shift range down an octave',
+  'kbdRange.octaveUp': 'Shift range up an octave',
+  'kbdRange.start': 'Lowest key',
+  'kbdRange.end': 'High note',
+  'kbdRange.highDown': 'Lower the high note',
+  'kbdRange.highUp': 'Raise the high note',
+  'kbdRange.size': 'Number of keys',
+  'kbdRange.follow': 'Follow MIDI',
+  'kbdRange.followTip':
+    'Before the controller is calibrated, slide the window to include MIDI notes that fall outside it.',
+  'kbdRange.full': 'Full piano',
+  'kbdRange.presets': 'Presets',
+  'kbdRange.picker': 'Drag to move, edges to resize, or click a key',
+  'kbdRange.calibrate': 'Press your lowest key',
+  'kbdRange.calibrateShort': 'Lowest key',
+  'kbdRange.calibrateArmed': 'Press the lowest key on your keyboard…',
+  'kbdRange.calibrateArmedShort': 'Listening…',
+  'kbdRange.calibrateTip':
+    'The next MIDI key you press is saved as the controller’s lowest note, and the window maps onto it.',
+  'kbdRange.controllerLow': 'Calibrated. Lowest key is {note}.',
+  'kbdRange.controllerUnset':
+    'Not calibrated. Until you press your lowest key, it is assumed to be {note} — middle C, the ROLI Piano M’s default octave (ROLI labels that key C3). That key plays the start of this window.',
+  'kbdRange.controllerUnsetGeneric':
+    'Not calibrated. Press your lowest key so this window lines up with your controller.',
+  'kbdRange.notCalibrated': 'Not calibrated',
+  'kbdRange.calibratedBadge': 'Calibrated {note}',
+  'kbdRange.collapse': 'Collapse',
+  'kbdRange.minimise': 'Minimise',
+  'kbdRange.restore': 'Show keyboard range',
+  'kbdRange.calibrateSection': 'Calibrate',
+  'kbdRange.calibrateHelp': 'Line up your controller’s lowest key.',
+  'kbdRange.outside': 'Notes outside range',
+  'kbdRange.outsideHelp': 'Shift them onto keys you can play.',
+  'kbdRange.band': 'Drag to move the keyboard range. The side edges resize it.',
+  'kbdRange.fit': 'Fit to your range',
+  'kbdRange.fitOn': 'On',
+  'kbdRange.fitOff': 'Off',
+  'kbdRange.fitTip':
+    'Shift notes outside your range by whole octaves so they land on keys you can play.',
 } as const
 
 // Keys come from the English source; values are any string so translations
